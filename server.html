@@ -1,0 +1,2674 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Server Room IoT — Multi-Device Control Center</title>
+<style>
+/* ============================================================
+   THEME TOKENS
+   ============================================================ */
+:root{
+  --green:#22c55e; --green-d:#16a34a;
+  --yellow:#f59e0b; --amber:#fbbf24;
+  --red:#ef4444; --red-d:#dc2626;
+  --gray:#94a3b8;
+  --blue:#3b82f6; --blue-l:#60a5fa;
+  --orange:#f97316;
+  --cyan:#38bdf8;
+  --purple:#a855f7;
+  --indigo:#6366f1;
+  --radius-lg:18px;
+  --radius-md:14px;
+  --radius-sm:10px;
+  --pad-lg:20px;
+  --pad-md:16px;
+  --pad-sm:12px;
+  --gap:16px;
+  --topbar-h:67px;
+  --sidebar-w:264px;
+}
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0a0f1c;
+  --bg-grad:
+     radial-gradient(1200px 600px at 8% -10%, #1b2f57 0%, transparent 55%),
+     radial-gradient(900px 520px at 95% -5%, #0f2f3d 0%, transparent 55%),
+     radial-gradient(800px 800px at 50% 120%, #171a3a 0%, transparent 55%),
+     #0a0f1c;
+  --surface:rgba(255,255,255,.045);
+  --surface-2:rgba(255,255,255,.075);
+  --surface-3:rgba(255,255,255,.10);
+  --border:rgba(255,255,255,.09);
+  --border-2:rgba(255,255,255,.14);
+  --text:#e8eefc;
+  --text-soft:#c9d6ef;
+  --muted:#8fa2c1;
+  --shadow-sm:0 4px 14px rgba(0,0,0,.22);
+  --shadow-md:0 10px 30px rgba(0,0,0,.35);
+  --shadow-lg:0 20px 50px rgba(0,0,0,.45);
+  --topbar:rgba(10,15,28,.82);
+  --sidebar-bg:rgba(255,255,255,.035);
+  --track:rgba(148,163,184,.25);
+  --input-bg:rgba(255,255,255,.05);
+  --input-bg-focus:rgba(255,255,255,.09);
+  --grid-line:rgba(255,255,255,.06);
+}
+html[data-theme="light"]{
+  color-scheme:light;
+  --bg:#eef2f9;
+  --bg-grad:
+     radial-gradient(1200px 600px at 8% -10%, #d9e6ff 0%, transparent 55%),
+     radial-gradient(900px 520px at 95% -5%, #d6f5ee 0%, transparent 55%),
+     radial-gradient(800px 800px at 50% 120%, #e9e5ff 0%, transparent 55%),
+     #eef2f9;
+  --surface:#ffffff;
+  --surface-2:#f7f9fd;
+  --surface-3:#eef2fa;
+  --border:rgba(15,23,42,.09);
+  --border-2:rgba(15,23,42,.14);
+  --text:#0f172a;
+  --text-soft:#1e293b;
+  --muted:#5b6b85;
+  --shadow-sm:0 4px 14px rgba(15,23,42,.06);
+  --shadow-md:0 10px 30px rgba(15,23,42,.08);
+  --shadow-lg:0 20px 50px rgba(15,23,42,.12);
+  --topbar:rgba(255,255,255,.85);
+  --sidebar-bg:#fbfcff;
+  --track:rgba(100,116,139,.22);
+  --input-bg:#ffffff;
+  --input-bg-focus:#f4f7fd;
+  --grid-line:rgba(15,23,42,.06);
+}
+
+/* ============================================================
+   BASE
+   ============================================================ */
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  font-size:14px;
+  color:var(--text);
+  background-color:var(--bg);
+  background-image:var(--bg-grad);
+  background-attachment:fixed;
+  transition:background-color .35s ease, color .35s ease;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  display:flex;
+  flex-direction:column;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+::selection{background:rgba(99,102,241,.35)}
+[hidden]{display:none !important}
+button{font-family:inherit}
+input,select,textarea{font-family:inherit}
+
+/* ============================================================
+   TOPBAR
+   ============================================================ */
+.topbar{
+  position:sticky; top:0; z-index:80;
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:20px;
+  padding:12px 26px;
+  min-height:66px;
+  background:var(--topbar);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+}
+.topbar-left{display:flex; align-items:center; gap:14px; justify-self:start; min-width:0}
+.topbar-center{justify-self:center}
+.topbar-right{display:flex; align-items:center; gap:10px; justify-self:end}
+
+.brand{display:flex; align-items:center; gap:12px}
+.logo{
+  width:42px; height:42px; border-radius:12px;
+  display:grid; place-items:center; font-size:18px; color:#fff;
+  background:linear-gradient(135deg, var(--indigo), var(--cyan));
+  box-shadow:0 8px 22px rgba(99,102,241,.42);
+  flex-shrink:0;
+}
+.brand-title{font-weight:800; font-size:15px; letter-spacing:.2px; line-height:1.1; white-space:nowrap}
+.brand-sub{font-size:11px; color:var(--muted); margin-top:3px; letter-spacing:.3px; white-space:nowrap}
+
+/* mobile sidebar toggle */
+.sidebar-toggle{display:none}
+
+/* tabs */
+.tabs{
+  display:flex; gap:2px; padding:4px;
+  border-radius:12px;
+  background:var(--surface); border:1px solid var(--border);
+}
+.tab{
+  padding:8px 16px; border-radius:9px; border:none; background:transparent;
+  color:var(--muted); font-size:12.5px; font-weight:700;
+  cursor:pointer; transition:.18s; letter-spacing:.2px; white-space:nowrap;
+}
+.tab:hover{color:var(--text-soft)}
+.tab.active{
+  background:var(--surface-2); color:var(--text);
+  box-shadow:0 2px 10px rgba(0,0,0,.14);
+}
+
+/* pills + buttons */
+.pill{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:7px 13px; border-radius:999px;
+  background:var(--surface); border:1px solid var(--border);
+  font-size:12px; font-weight:600; white-space:nowrap;
+}
+.pill.muted{color:var(--muted); font-weight:500}
+
+.btn{
+  appearance:none; cursor:pointer;
+  padding:8px 15px; border-radius:10px;
+  border:1px solid var(--border);
+  background:var(--surface); color:var(--text);
+  font-size:12.5px; font-weight:600;
+  transition:.18s; font-family:inherit;
+  display:inline-flex; align-items:center; gap:6px; justify-content:center;
+  white-space:nowrap;
+}
+.btn:hover{background:var(--surface-2); transform:translateY(-1px); border-color:var(--border-2)}
+.btn:active{transform:translateY(0)}
+.btn:disabled{opacity:.45; cursor:not-allowed; transform:none !important}
+.btn.icon{padding:8px 11px; font-size:15px; line-height:1}
+.btn.tiny{padding:5px 10px; font-size:11px; border-radius:7px}
+.btn.primary{
+  background:linear-gradient(135deg,var(--indigo),var(--cyan));
+  border-color:transparent; color:#fff;
+  box-shadow:0 6px 18px rgba(99,102,241,.35);
+}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.success{background:rgba(34,197,94,.14); color:#16a34a; border-color:rgba(34,197,94,.35)}
+html[data-theme="dark"] .btn.success{color:#4ade80}
+.btn.success:hover{background:rgba(34,197,94,.24)}
+.btn.danger{background:rgba(239,68,68,.14); color:#dc2626; border-color:rgba(239,68,68,.35)}
+html[data-theme="dark"] .btn.danger{color:#f87171}
+.btn.danger:hover{background:rgba(239,68,68,.24)}
+.btn.ghost{background:transparent}
+.btn.ghost:hover{background:var(--surface-2)}
+
+/* dots */
+.dot{
+  width:9px; height:9px; border-radius:50%;
+  display:inline-block; flex:0 0 auto; background:var(--gray);
+}
+.dot.ok{background:var(--green); box-shadow:0 0 0 4px rgba(34,197,94,.15)}
+.dot.warn{background:var(--yellow); box-shadow:0 0 0 4px rgba(245,158,11,.15)}
+.dot.crit{background:var(--red); box-shadow:0 0 0 4px rgba(239,68,68,.17); animation:pulse 1.6s infinite}
+.dot.off{background:var(--gray); box-shadow:0 0 0 4px rgba(148,163,184,.14)}
+.dot.info{background:var(--blue); box-shadow:0 0 0 4px rgba(59,130,246,.17); animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{opacity:1} 50%{opacity:.4}}
+
+/* ============================================================
+   APP BODY + SIDEBAR
+   ============================================================ */
+.app-body{
+  flex:1;
+  display:grid;
+  grid-template-columns:var(--sidebar-w) minmax(0,1fr);
+  align-items:start;
+  min-height:0;
+}
+.sidebar{
+  position:sticky;
+  top:var(--topbar-h);
+  align-self:start;
+  height:calc(100vh - var(--topbar-h));
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  padding:16px 12px;
+  background:var(--sidebar-bg);
+  border-right:1px solid var(--border);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+  transition:background .35s, border-color .35s;
+}
+.sidebar::-webkit-scrollbar{width:6px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--track); border-radius:99px}
+
+.sidebar-head{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:2px 8px 10px;
+}
+.sidebar-title{
+  font-size:11px; font-weight:800; letter-spacing:1.2px;
+  text-transform:uppercase; color:var(--muted);
+}
+.sidebar-head .badge{font-size:10px; padding:3px 8px}
+
+.device-list{display:flex; flex-direction:column; gap:4px}
+.device-item{
+  display:flex; align-items:center; gap:11px;
+  width:100%; padding:10px 12px; border-radius:12px;
+  border:1px solid transparent;
+  background:transparent; color:var(--text);
+  cursor:pointer; text-align:left; font-family:inherit;
+  transition:.15s;
+}
+.device-item:hover{background:var(--surface-2)}
+.device-item.active{
+  background:rgba(99,102,241,.13);
+  border-color:rgba(99,102,241,.38);
+}
+.device-item .di-info{flex:1; min-width:0}
+.device-item .di-name{
+  font-weight:700; font-size:13px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.device-item .di-meta{
+  font-size:10.5px; color:var(--muted); margin-top:2px;
+  letter-spacing:.3px; font-weight:600;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.device-item .check{color:var(--green); font-weight:800; font-size:13px}
+
+.sidebar-add{
+  margin-top:8px; width:100%;
+  padding:11px; font-weight:800; font-size:12.5px;
+  letter-spacing:.3px; border-radius:11px;
+}
+
+.sidebar-backdrop{display:none}
+
+/* ============================================================
+   MAIN LAYOUT
+   ============================================================ */
+.wrap{
+  max-width:1520px; margin:0 auto;
+  padding:22px 26px 80px;
+  width:100%; min-width:0;
+}
+
+.context-bar{
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  padding:12px 18px; margin-bottom:16px;
+  border-radius:14px;
+  background:var(--surface); border:1px solid var(--border);
+  font-size:12.5px;
+}
+.context-bar .ctx-name{font-weight:800; color:var(--text)}
+.context-bar .ctx-id{
+  font-size:10.5px; font-weight:800; letter-spacing:.6px;
+  color:var(--muted); padding:3px 9px; border-radius:6px;
+  background:var(--surface-2); border:1px solid var(--border);
+}
+.context-bar .ctx-sep{color:var(--muted); opacity:.4}
+.context-bar .ctx-hint{margin-left:auto; color:var(--muted); font-size:11.5px}
+
+.banner{
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  margin-bottom:16px; padding:13px 18px; border-radius:14px;
+  background:rgba(239,68,68,.10);
+  border:1px solid rgba(239,68,68,.35);
+  color:var(--red); font-size:13px; font-weight:600;
+  animation:fadeIn .3s ease;
+}
+.banner.info-banner{background:rgba(59,130,246,.10); border-color:rgba(59,130,246,.35); color:var(--blue)}
+.banner.purple-banner{background:rgba(168,85,247,.10); border-color:rgba(168,85,247,.35); color:var(--purple)}
+.banner.green-banner{background:rgba(34,197,94,.10); border-color:rgba(34,197,94,.35); color:var(--green)}
+@keyframes fadeIn{from{opacity:0; transform:translateY(-6px)} to{opacity:1; transform:none}}
+
+/* ============================================================
+   CARDS + GRIDS
+   ============================================================ */
+.card{
+  position:relative; overflow:hidden;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding:var(--pad-lg);
+  box-shadow:var(--shadow-sm);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  transition:background .3s, border-color .3s, transform .2s, box-shadow .25s;
+  display:flex; flex-direction:column;
+  min-width:0;
+}
+.card::before{
+  content:""; position:absolute; left:0; top:0; bottom:0; width:4px;
+  background:var(--line,transparent);
+  transition:background .3s;
+}
+.card:hover{transform:translateY(-2px); box-shadow:var(--shadow-md)}
+.card-head{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin-bottom:14px; min-height:26px;
+}
+.card-title{
+  font-size:12px; font-weight:700; color:var(--muted);
+  letter-spacing:.5px; text-transform:uppercase;
+}
+
+.st-ok{--line:var(--green)}
+.st-warn{--line:var(--yellow)}
+.st-crit{--line:var(--red)}
+.st-off{--line:var(--gray)}
+.st-info{--line:var(--blue)}
+
+/* KPIs */
+.kpis{
+  display:grid; gap:var(--gap); margin-bottom:var(--gap);
+  grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));
+}
+.kpi{min-height:134px; justify-content:space-between}
+.kpi .metric{
+  display:flex; align-items:baseline; gap:6px;
+  font-variant-numeric:tabular-nums; margin:auto 0;
+}
+.kpi .metric .value{
+  font-size:36px; font-weight:800; letter-spacing:-1.4px; line-height:1.05;
+}
+.kpi .metric .value.small{font-size:20px; letter-spacing:-.3px}
+.kpi .metric .unit{font-size:14px; font-weight:700; color:var(--muted)}
+.kpi .sub{font-size:11.5px; color:var(--muted); margin-top:4px}
+
+/* two-column layout */
+.layout{
+  display:grid; gap:var(--gap); align-items:start;
+  grid-template-columns:minmax(0, 2fr) minmax(0, 1fr);
+}
+@media(max-width:1180px){ .layout{grid-template-columns:1fr} }
+.col{display:flex; flex-direction:column; gap:var(--gap); min-width:0}
+
+/* Tiles grid */
+.tiles{
+  display:grid; gap:var(--gap);
+  grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));
+}
+.tile{
+  min-height:134px;
+  justify-content:space-between;
+  padding:var(--pad-md) 18px;
+}
+.tile-top{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:8px; margin-bottom:10px;
+}
+.tile-name{
+  font-size:11px; font-weight:700; color:var(--muted);
+  letter-spacing:.6px; text-transform:uppercase;
+}
+.tile-value{
+  font-size:22px; font-weight:800; letter-spacing:-.5px;
+  font-variant-numeric:tabular-nums; line-height:1.15;
+}
+.tile-row{display:flex; align-items:baseline; justify-content:space-between; gap:8px}
+.tile-soc{font-size:14px; font-weight:800; color:var(--muted); font-variant-numeric:tabular-nums}
+.tile-sub{font-size:11.5px; color:var(--muted); margin-top:6px; line-height:1.4}
+
+/* badges */
+.badge{
+  font-size:10.5px; font-weight:800; letter-spacing:.7px; text-transform:uppercase;
+  padding:4px 9px; border-radius:999px; white-space:nowrap;
+}
+.badge.ok{background:rgba(34,197,94,.15); color:#16a34a}
+html[data-theme="dark"] .badge.ok{color:#4ade80}
+.badge.warn{background:rgba(245,158,11,.16); color:#b45309}
+html[data-theme="dark"] .badge.warn{color:#fbbf24}
+.badge.crit{background:rgba(239,68,68,.16); color:#dc2626}
+html[data-theme="dark"] .badge.crit{color:#f87171}
+.badge.off{background:rgba(148,163,184,.18); color:#64748b}
+html[data-theme="dark"] .badge.off{color:#cbd5e1}
+.badge.info{background:rgba(59,130,246,.16); color:#2563eb}
+html[data-theme="dark"] .badge.info{color:#60a5fa}
+
+/* section title */
+.sec-title{
+  font-size:11.5px; font-weight:800; letter-spacing:1.4px;
+  text-transform:uppercase; color:var(--muted);
+  margin:4px 0 0;
+}
+
+/* SOC bar */
+.bar{
+  height:7px; border-radius:999px; background:var(--track);
+  overflow:hidden; margin-top:10px;
+}
+.bar-fill{
+  height:100%; border-radius:999px; background:var(--gray);
+  transition:width .6s cubic-bezier(.4,0,.2,1), background .3s;
+}
+.bar-fill.ok{background:linear-gradient(90deg,#22c55e,#4ade80)}
+.bar-fill.warn{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+.bar-fill.crit{background:linear-gradient(90deg,#ef4444,#f87171)}
+.bar-fill.off{background:var(--gray)}
+
+/* chart */
+.chart-card{padding-bottom:12px}
+#chart{width:100%; height:230px; display:block}
+.legend{display:flex; gap:14px; align-items:center; flex-wrap:wrap}
+.lg{
+  display:inline-flex; align-items:center; gap:6px;
+  font-size:11.5px; color:var(--muted); font-weight:600;
+}
+.lg i{width:10px; height:10px; border-radius:3px; display:inline-block}
+
+/* ============================================================
+   RELAY TILES (dashboard) + RELAY CONFIG
+   ============================================================ */
+.relay-tile{padding:var(--pad-md) 18px}
+.relay-tile .relay-foot{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:12px; margin-top:12px;
+}
+.relay-name{font-size:14px; font-weight:800; line-height:1.2}
+.relay-mode{
+  font-size:10.5px; font-weight:800; letter-spacing:.8px;
+  color:var(--muted); margin-top:4px; text-transform:uppercase;
+}
+.relay-meta{
+  font-size:11.5px; color:var(--muted); text-align:right; line-height:1.5;
+}
+.relay-meta b{color:var(--text); font-weight:700}
+.relay-link{
+  font-size:11px; font-weight:700; color:var(--blue);
+  cursor:pointer; text-decoration:none; margin-top:8px;
+  display:inline-block;
+}
+.relay-link:hover{text-decoration:underline}
+
+/* switch */
+.switch{position:relative; display:inline-block; width:54px; height:30px; flex:0 0 auto}
+.switch input{opacity:0; width:0; height:0}
+.slider{
+  position:absolute; inset:0; cursor:pointer;
+  border-radius:999px; background:var(--track);
+  border:1px solid var(--border); transition:.25s;
+}
+.slider::before{
+  content:""; position:absolute; width:22px; height:22px;
+  left:3px; top:3px; background:#fff; border-radius:50%;
+  transition:.25s cubic-bezier(.4,0,.2,1);
+  box-shadow:0 2px 6px rgba(0,0,0,.3);
+}
+.switch input:checked + .slider{
+  background:linear-gradient(90deg,var(--green),var(--green-d));
+  border-color:transparent;
+}
+.switch input:checked + .slider::before{transform:translateX(24px)}
+.switch input:disabled + .slider{cursor:not-allowed; opacity:.6}
+.switch.pending .slider{animation:pendingGlow 1s infinite}
+@keyframes pendingGlow{
+  0%,100%{box-shadow:0 0 0 0 rgba(59,130,246,.5)}
+  50%{box-shadow:0 0 0 8px rgba(59,130,246,0)}
+}
+
+/* Relay page */
+.relay-page-grid{
+  display:grid; gap:var(--gap);
+  grid-template-columns:repeat(auto-fit, minmax(400px, 1fr));
+}
+.relay-card{overflow:visible}
+.relay-card .relay-head{
+  display:flex; align-items:flex-start; justify-content:space-between;
+  gap:12px; margin-bottom:16px; flex-wrap:wrap;
+}
+.relay-title-input{
+  font-size:17px; font-weight:800; letter-spacing:-.2px;
+  padding:5px 8px; border-radius:8px; border:1px solid transparent;
+  background:transparent; color:var(--text); width:100%;
+  outline:none; transition:.15s; font-family:inherit;
+}
+.relay-title-input:hover{background:var(--surface-2)}
+.relay-title-input:focus{border-color:var(--blue); background:var(--input-bg)}
+.relay-subline{font-size:11.5px; color:var(--muted); margin-top:5px}
+
+.mode-switch{
+  display:inline-flex; padding:3px; border-radius:10px;
+  background:var(--surface-2); border:1px solid var(--border);
+  flex:0 0 auto;
+}
+.mode-btn{
+  padding:6px 13px; border-radius:7px; border:none; background:transparent;
+  color:var(--muted); font-size:11.5px; font-weight:800;
+  cursor:pointer; transition:.15s; font-family:inherit;
+  letter-spacing:.5px;
+}
+.mode-btn.active.manual{background:var(--blue); color:#fff}
+.mode-btn.active.auto{background:var(--green); color:#fff}
+
+.state-display{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:12px; padding:16px 18px; border-radius:14px; margin-bottom:14px;
+  background:var(--surface-2); border:1px solid var(--border);
+  transition:.3s; min-height:90px;
+}
+.state-display.is-on{border-color:rgba(34,197,94,.45); background:rgba(34,197,94,.08)}
+.state-display.is-off{border-color:var(--border)}
+.state-display.is-pending{
+  border-color:rgba(59,130,246,.45); background:rgba(59,130,246,.08);
+  animation:pendingPulse 1.4s infinite;
+}
+.state-display.is-offline{
+  border-color:rgba(148,163,184,.35); background:rgba(148,163,184,.08);
+}
+@keyframes pendingPulse{
+  0%,100%{background:rgba(59,130,246,.08)}
+  50%{background:rgba(59,130,246,.16)}
+}
+.state-display .state-label{
+  font-size:10.5px; font-weight:800; letter-spacing:1px;
+  color:var(--muted); text-transform:uppercase;
+}
+.state-display .state-val{
+  font-size:30px; font-weight:800; letter-spacing:-1px;
+  line-height:1.1; margin-top:4px; font-variant-numeric:tabular-nums;
+}
+.state-display .state-info{
+  font-size:11.5px; color:var(--muted); text-align:right; line-height:1.55;
+}
+
+.manual-controls{display:flex; gap:10px; margin-bottom:16px}
+.manual-controls .btn{
+  flex:1; padding:13px; font-size:13.5px; font-weight:800;
+  border-radius:11px; letter-spacing:.6px;
+}
+
+.relay-config-section{margin-top:16px}
+.relay-config-section h4{
+  margin:0 0 10px; font-size:10.5px; font-weight:800;
+  letter-spacing:1px; text-transform:uppercase; color:var(--muted);
+}
+
+/* ============================================================
+   FORMS
+   ============================================================ */
+.form-grid{
+  display:grid; gap:12px;
+  grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+}
+.field{display:flex; flex-direction:column; gap:6px; min-width:0}
+.field label{
+  font-size:10.5px; font-weight:700; color:var(--muted);
+  text-transform:uppercase; letter-spacing:.6px;
+}
+.field input, .field select, .field textarea{
+  padding:9px 11px; border-radius:9px;
+  border:1px solid var(--border); background:var(--input-bg);
+  color:var(--text); font:inherit; font-size:13px;
+  outline:none; transition:.18s; width:100%;
+}
+.field input:focus, .field select:focus, .field textarea:focus{
+  border-color:var(--blue); background:var(--input-bg-focus);
+  box-shadow:0 0 0 3px rgba(59,130,246,.18);
+}
+.field input[type="checkbox"]{
+  width:auto; height:18px; accent-color:var(--blue); cursor:pointer;
+  flex:0 0 auto;
+}
+.field.row{
+  flex-direction:row; align-items:center; gap:9px;
+}
+.field.row label{
+  text-transform:none; font-size:12.5px; letter-spacing:0;
+  color:var(--text-soft); cursor:pointer; font-weight:600;
+}
+
+/* ============================================================
+   ALERTS + EVENTS
+   ============================================================ */
+.alert-list{
+  display:flex; flex-direction:column; gap:9px;
+  max-height:380px; overflow:auto; padding-right:4px;
+}
+.alert-list::-webkit-scrollbar{width:6px}
+.alert-list::-webkit-scrollbar-thumb{
+  background:var(--track); border-radius:99px;
+}
+.alert{
+  display:flex; gap:11px; align-items:flex-start;
+  padding:12px 13px; border-radius:12px;
+  background:var(--surface-2); border:1px solid var(--border);
+  border-left:3px solid var(--gray);
+  animation:fadeIn .25s ease;
+}
+.alert.crit{border-left-color:var(--red); background:rgba(239,68,68,.08)}
+.alert.warn{border-left-color:var(--yellow); background:rgba(245,158,11,.08)}
+.alert.info{border-left-color:var(--blue); background:rgba(59,130,246,.08)}
+.alert.acked{opacity:.5}
+.alert-icon{font-size:15px; line-height:1.3; flex-shrink:0}
+.alert-body{flex:1; min-width:0}
+.alert-title{font-size:12.5px; font-weight:800; margin-bottom:3px}
+.alert-msg{font-size:11.5px; color:var(--muted); line-height:1.5; word-break:break-word}
+.alert-time{
+  font-size:10.5px; color:var(--muted); margin-top:6px; letter-spacing:.4px;
+}
+.ack-tag{
+  font-size:9.5px; font-weight:800; letter-spacing:.8px; color:var(--muted);
+  border:1px solid var(--border); padding:3px 7px; border-radius:6px;
+  flex-shrink:0;
+}
+.empty{
+  font-size:12.5px; color:var(--muted);
+  text-align:center; padding:26px 0;
+}
+
+/* mini stats */
+.mini-stats{
+  display:grid; grid-template-columns:repeat(3, 1fr);
+  gap:10px; margin-bottom:14px;
+}
+.mini{
+  text-align:center; padding:12px 6px; border-radius:12px;
+  background:var(--surface-2); border:1px solid var(--border);
+}
+.mini b{display:block; font-size:19px; font-weight:800; letter-spacing:-.5px}
+.mini span{
+  font-size:10.5px; color:var(--muted); font-weight:700;
+  letter-spacing:.5px; text-transform:uppercase;
+}
+
+/* ============================================================
+   RULES PAGE
+   ============================================================ */
+.rule-list{display:flex; flex-direction:column; gap:10px}
+.rule-row{
+  display:flex; gap:14px; align-items:center;
+  padding:14px 16px;
+  background:var(--surface-2); border:1px solid var(--border);
+  border-radius:12px; transition:.18s;
+}
+.rule-row:hover{border-color:var(--border-2)}
+.rule-row.disabled{opacity:.6}
+.rule-row .info{flex:1; min-width:0}
+.rule-row .rule-title{
+  font-size:13.5px; font-weight:800;
+  display:flex; align-items:center; gap:8px;
+}
+.rule-row .rule-desc{
+  font-size:11.5px; color:var(--muted); margin-top:4px; line-height:1.55;
+}
+.rule-row .rule-desc b{color:var(--text-soft)}
+.rule-row .rule-meta{
+  font-size:10.5px; color:var(--muted); margin-top:6px; letter-spacing:.3px;
+}
+.rule-row .actions{display:flex; gap:6px; flex:0 0 auto; align-items:center}
+
+.rule-form{
+  background:var(--surface-2); border:1px solid var(--border-2);
+  border-radius:14px; padding:20px; margin-bottom:var(--gap);
+  animation:fadeIn .25s ease;
+}
+.rule-form h3{margin:0 0 16px; font-size:15px; font-weight:800}
+.rule-form-section{margin-bottom:18px}
+.rule-form-section > label{
+  font-size:10.5px; font-weight:800; letter-spacing:1px;
+  text-transform:uppercase; color:var(--muted);
+  display:block; margin-bottom:10px;
+}
+.condition-row{
+  display:grid; gap:10px;
+  grid-template-columns:2fr 1.3fr 1.2fr 1fr;
+  align-items:end; padding:12px; border-radius:11px;
+  background:var(--surface); border:1px solid var(--border);
+}
+@media(max-width:720px){ .condition-row{grid-template-columns:1fr 1fr} }
+
+.action-row{
+  display:grid; gap:10px; grid-template-columns:2fr 1.2fr auto;
+  align-items:end; padding:10px; border-radius:10px;
+  background:var(--surface); border:1px solid var(--border);
+  margin-bottom:9px;
+}
+.action-row .btn.remove{padding:9px 12px; font-size:14px; line-height:1}
+
+.form-actions{
+  display:flex; gap:10px; justify-content:flex-end; margin-top:6px; flex-wrap:wrap;
+}
+
+/* ============================================================
+   SETTINGS PAGE
+   ============================================================ */
+.settings-grid{
+  display:grid; gap:var(--gap);
+  grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));
+}
+.settings-section{
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:14px; padding:18px;
+  display:flex; flex-direction:column; gap:12px;
+}
+.settings-section h3{
+  margin:0; font-size:13px; font-weight:800; letter-spacing:.2px;
+  display:flex; align-items:center; gap:8px;
+}
+.settings-section .fields{
+  display:grid; gap:10px;
+  grid-template-columns:repeat(auto-fit, minmax(120px, 1fr));
+}
+
+.save-bar{
+  display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;
+  padding-top:20px; margin-top:var(--gap);
+  border-top:1px solid var(--border);
+}
+
+/* toasts */
+.toasts{
+  position:fixed; right:20px; bottom:20px; z-index:999;
+  display:flex; flex-direction:column; gap:9px;
+  max-width:calc(100vw - 40px);
+}
+.toast{
+  padding:12px 16px; border-radius:12px;
+  font-size:12.5px; font-weight:600;
+  background:var(--surface-2); border:1px solid var(--border-2);
+  box-shadow:var(--shadow-md);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  animation:slideIn .28s cubic-bezier(.4,0,.2,1);
+  max-width:340px; line-height:1.45;
+}
+.toast.ok{border-left:3px solid var(--green)}
+.toast.err{border-left:3px solid var(--red)}
+.toast.info{border-left:3px solid var(--blue)}
+.toast.warn{border-left:3px solid var(--yellow)}
+@keyframes slideIn{from{opacity:0; transform:translateX(24px)} to{opacity:1; transform:none}}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media(max-width:1100px){
+  .topbar{
+    grid-template-columns:1fr;
+    justify-items:stretch; gap:10px;
+    padding:12px 18px;
+  }
+  .topbar-left{justify-self:stretch}
+  .topbar-center{justify-self:stretch; overflow-x:auto}
+  .topbar-right{justify-self:stretch; flex-wrap:wrap}
+  .tabs{justify-content:flex-start; overflow-x:auto}
+}
+
+@media(max-width:900px){
+  .app-body{grid-template-columns:1fr}
+  .sidebar-toggle{display:inline-flex}
+  .sidebar{
+    position:fixed;
+    top:var(--topbar-h);
+    left:0;
+    height:calc(100vh - var(--topbar-h));
+    width:290px;
+    z-index:76;
+    transform:translateX(-105%);
+    transition:transform .25s ease, background .35s, border-color .35s;
+    box-shadow:var(--shadow-lg);
+    border-right:1px solid var(--border);
+  }
+  .sidebar.open{transform:none}
+  .sidebar-backdrop{
+    display:block;
+    position:fixed;
+    inset:var(--topbar-h) 0 0 0;
+    background:rgba(0,0,0,.45);
+    z-index:75;
+    animation:fadeIn .2s ease;
+  }
+  .wrap{padding:18px 16px 60px}
+}
+
+@media(max-width:640px){
+  .wrap{padding:14px 12px 56px}
+  .card{padding:16px}
+  .kpi .metric .value{font-size:30px}
+  .tile-value{font-size:20px}
+  .condition-row, .action-row{grid-template-columns:1fr}
+  .topbar-right .pill{display:none}
+  .brand-sub{display:none}
+  .relay-page-grid{grid-template-columns:1fr}
+  .settings-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     TOPBAR
+     ============================================================ -->
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="btn icon sidebar-toggle" id="sidebarToggle" aria-label="Toggle device list">☰</button>
+    <div class="brand">
+      <div class="logo">▣</div>
+      <div>
+        <div class="brand-title">Server Room IoT</div>
+        <div class="brand-sub">Multi-Device Control</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="topbar-center">
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="dashboard">Dashboard</button>
+      <button class="tab" data-tab="relays">Relays</button>
+      <button class="tab" data-tab="rules">Rules</button>
+      <button class="tab" data-tab="settings">Settings</button>
+    </nav>
+  </div>
+
+  <div class="topbar-right">
+    <div class="pill muted" id="lastUpdate">Updated —</div>
+    <button class="btn" id="offlineBtn">Simulate Offline</button>
+    <button class="btn icon" id="themeBtn" title="Toggle theme">🌙</button>
+  </div>
+</header>
+
+<!-- ============================================================
+     APP BODY (SIDEBAR + MAIN)
+     ============================================================ -->
+<div class="app-body">
+
+  <!-- ESP DEVICE LIST SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <span class="sidebar-title">ESP Devices</span>
+      <span class="badge off" id="deviceCount">0</span>
+    </div>
+    <div class="device-list" id="deviceList"></div>
+    <button class="btn primary sidebar-add" id="addDeviceBtn">+ Add Device</button>
+  </aside>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+  <!-- MAIN CONTENT -->
+  <main class="wrap">
+
+    <!-- CONTEXT BAR -->
+    <div class="context-bar" id="contextBar">
+      <span class="dot ok" id="ctxDot"></span>
+      <span class="ctx-name" id="ctxName">—</span>
+      <span class="ctx-id" id="ctxId">—</span>
+      <span class="ctx-sep">·</span>
+      <span id="ctxStatus" style="color:var(--muted)">—</span>
+      <span class="ctx-hint" id="ctxHint"></span>
+    </div>
+
+    <!-- ============================================================
+         VIEW: DASHBOARD
+         ============================================================ -->
+    <section id="view-dashboard">
+
+      <div class="banner" id="offlineBanner" hidden>
+        ⚠ Device <b id="offlineName">—</b> is offline — last seen <span id="lastSeen">—</span>.
+        Values shown are stale. Relay commands blocked, automation paused.
+      </div>
+
+      <section class="kpis">
+        <div class="card kpi st-ok" id="cardTemp">
+          <div class="card-head">
+            <span class="card-title">🌡️ Temperature</span>
+            <span class="badge ok" id="tempBadge">Normal</span>
+          </div>
+          <div class="metric">
+            <span class="value" id="tempVal">--</span>
+            <span class="unit">°C</span>
+          </div>
+          <div class="sub" id="tempSub">—</div>
+        </div>
+
+        <div class="card kpi st-ok" id="cardHum">
+          <div class="card-head">
+            <span class="card-title">💧 Humidity</span>
+            <span class="badge ok" id="humBadge">Normal</span>
+          </div>
+          <div class="metric">
+            <span class="value" id="humVal">--</span>
+            <span class="unit">% RH</span>
+          </div>
+          <div class="sub" id="humSub">—</div>
+        </div>
+
+        <div class="card kpi st-ok" id="cardFire">
+          <div class="card-head">
+            <span class="card-title">🔥 Fire Alarm</span>
+            <span class="badge ok" id="fireBadge">Normal</span>
+          </div>
+          <div class="metric">
+            <span class="value small" id="fireVal">NORMAL</span>
+          </div>
+          <div class="sub">Latched until acknowledged + recovered</div>
+        </div>
+
+        <div class="card kpi st-ok" id="cardDevice">
+          <div class="card-head">
+            <span class="card-title">📡 Device</span>
+            <span class="badge ok" id="devBadge">Online</span>
+          </div>
+          <div class="metric">
+            <span class="value small" id="devVal">ESP001</span>
+          </div>
+          <div class="sub" id="devSub">—</div>
+        </div>
+      </section>
+
+      <div class="layout">
+        <!-- LEFT COLUMN -->
+        <div class="col">
+          <div class="card chart-card">
+            <div class="card-head">
+              <span class="card-title">📈 Temperature &amp; Humidity — last 2 minutes</span>
+              <div class="legend">
+                <span class="lg"><i style="background:var(--orange)"></i>Temp °C</span>
+                <span class="lg"><i style="background:var(--cyan)"></i>Humidity %</span>
+              </div>
+            </div>
+            <canvas id="chart"></canvas>
+          </div>
+
+          <div class="sec-title">⚡ AC Power Inputs</div>
+          <div class="tiles" id="acTiles"></div>
+
+          <div class="sec-title">🔋 Power Backup</div>
+          <div class="tiles" id="powerTiles"></div>
+
+          <div class="sec-title">❄️ Cooling System</div>
+          <div class="tiles" id="coolingTiles"></div>
+
+          <div class="sec-title">🔌 Relay Quick Control</div>
+          <div class="tiles" id="relayQuickTiles"
+               style="grid-template-columns:repeat(auto-fit, minmax(250px, 1fr))"></div>
+        </div>
+
+        <!-- RIGHT COLUMN -->
+        <div class="col">
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">🔔 Active Alerts</span>
+              <span class="badge crit" id="alertCount">0</span>
+            </div>
+            <div class="alert-list" id="alertList"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">⚙️ Automation</span>
+              <span class="badge info" id="rulesActive">0</span>
+            </div>
+            <div class="mini-stats">
+              <div class="mini"><b id="statRules">0</b><span>Active</span></div>
+              <div class="mini"><b id="statTrig">0</b><span>Triggered</span></div>
+              <div class="mini"><b id="statFail">0</b><span>Failed</span></div>
+            </div>
+            <div class="rule-list" id="rulesMini"
+                 style="max-height:260px; overflow:auto"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title">📜 Recent Events</span>
+              <span class="badge off">LOG</span>
+            </div>
+            <div class="alert-list" id="eventList" style="max-height:240px"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         VIEW: RELAYS
+         ============================================================ -->
+    <section id="view-relays" hidden>
+      <div class="banner info-banner">
+        🔌 Relay configuration for the selected device — applied to its ESP over MQTT.
+        Manual ON/OFF only works in Manual mode; rules drive relays in Auto mode.
+      </div>
+      <div class="relay-page-grid" id="relayPageGrid"></div>
+    </section>
+
+    <!-- ============================================================
+         VIEW: RULES
+         ============================================================ -->
+    <section id="view-rules" hidden>
+      <div class="banner purple-banner">
+        ⚙️ Rules are <b>dedicated to the selected device</b>. They are evaluated server-side
+        only when fresh telemetry arrives — never against stale values.
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title" id="rulesPageTitle">Automation Rules</span>
+          <button class="btn primary" id="newRuleBtn">+ New Rule</button>
+        </div>
+        <div id="ruleFormContainer"></div>
+        <div class="rule-list" id="ruleListFull"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         VIEW: SETTINGS
+         ============================================================ -->
+    <section id="view-settings" hidden>
+      <div class="banner green-banner">
+        🛠 Device identity and thresholds for the selected ESP. Changes apply to its
+        dashboard, alerts and automation immediately.
+      </div>
+
+      <div class="settings-grid" id="settingsGrid"></div>
+
+      <div class="save-bar">
+        <button class="btn" id="resetSettingsBtn">Reset to defaults</button>
+        <button class="btn primary" id="saveSettingsBtn">💾 Save settings</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+/* ============================================================
+   0. HELPERS
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const rnd = (a,b) => a + Math.random()*(b-a);
+const clock = () => new Date().toLocaleTimeString('en-GB', {hour12:false});
+const uid = (p='id') => p + '-' + Math.random().toString(36).slice(2,8);
+const fmt = (n,d=1) => Number(n).toFixed(d);
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ============================================================
+   1. DEFAULT FACTORIES
+   ============================================================ */
+const DEFAULT_SETTINGS = {
+  tempLow: 18, tempWarn: 30, tempCrit: 35, tempRecover: 28,
+  humLow: 30, humWarn: 65, humCrit: 75, humRecover: 60,
+  bat1VoltWarn: 48, bat1VoltCrit: 46, bat1SocWarn: 30, bat1SocCrit: 15,
+  bat2VoltWarn: 12.0, bat2VoltCrit: 11.5, bat2SocWarn: 30, bat2SocCrit: 15,
+  solarWarn: 10, solarCrit: 5,
+  acNominal: 230, acUnderVolt: 210, acOverVolt: 245,
+  powerFailDelay: 5, deviceOfflineTimeout: 60, sensorStaleTimeout: 30,
+  telemetryInterval: 2, ruleCooldown: 60
+};
+
+function seedHistory(base, amp, phase){
+  const arr = [];
+  for (let i = 0; i < 60; i++){
+    arr.push(base + Math.sin((i + phase) / 7) * amp + rnd(-amp*0.15, amp*0.15));
+  }
+  return arr;
+}
+
+function makeRelay(id, name, desc, gpio, mode, on){
+  return {
+    id, name, desc, gpio,
+    activeHigh: true, defaultSafe: 'OFF',
+    manual: true, auto: true,
+    minOn: 5, minOff: 5, maxOn: 3600,
+    cmdTimeout: 5, fbTimeout: 10,
+    mode, on, pending: false,
+    lastCmd: '—', lastOnAt: 0, lastOffAt: 0
+  };
+}
+
+function makeRule(id, name, desc, enabled, priority, cooldown, source, operator, value, delay, actions){
+  return { id, name, desc, enabled, priority, cooldown, source, operator, value, delay,
+           actions, lastRun: 0, runCount: 0 };
+}
+
+function makeDevice(id, name, overrides = {}){
+  const base = {
+    id, name,
+    online: true,
+    lastSeenStr: clock(),
+    temp: 26.8, hum: 56,
+    fire: 'NORMAL',
+    acPwr: [ {on:true, v:231}, {on:true, v:228}, {on:true, v:230} ],
+    ips: [ {state:'ON', mode:'Utility'}, {state:'ON', mode:'Battery'} ],
+    acUnits: [ {cmd:'ON', actual:'ON'}, {cmd:'OFF', actual:'OFF'} ],
+    bats: [ {v:52.6, soc:86, mode:'Charging'}, {v:13.2, soc:61, mode:'Idle'} ],
+    solar: 19.4,
+    tempHist: seedHistory(26.5, 1.6, 0),
+    humHist: seedHistory(56, 4, 0),
+    alerts: [], events: [],
+    alertSeq: 0, eventSeq: 0,
+    relays: [
+      makeRelay(1, 'Relay 1', 'Cooling fan', 25, 'auto', false),
+      makeRelay(2, 'Relay 2', 'Ventilation damper', 26, 'manual', true)
+    ],
+    rules: [
+      makeRule('r1', 'High Temperature', 'Cooling on when temp exceeds warning',
+               true, 1, 60, 'temp', 'gt', 35, 0,
+               [{code:'relay1_on'}, {code:'alert', level:'crit'}]),
+      makeRule('r2', 'Critical Temperature', 'Assist cooling above 40 °C',
+               true, 2, 90, 'temp', 'gt', 40, 30,
+               [{code:'relay2_on'}, {code:'notify'}]),
+      makeRule('r3', 'Low Battery 1', 'Warn when battery 1 SOC < 30%',
+               true, 3, 120, 'bat1soc', 'lt', 30, 0,
+               [{code:'alert', level:'warn'}, {code:'notify'}])
+    ],
+    settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+    ruleState: {}
+  };
+  return Object.assign(base, overrides);
+}
+
+/* ============================================================
+   2. GLOBAL STATE
+   ============================================================ */
+const G = {
+  devices: [
+    makeDevice('ESP001', 'Server Room A'),
+    makeDevice('ESP002', 'Server Room B', {
+      temp: 23.2, hum: 48, solar: 22.1,
+      bats: [ {v:53.4, soc:92, mode:'Charging'}, {v:13.6, soc:78, mode:'Charging'} ],
+      acPwr: [ {on:true, v:232}, {on:true, v:230}, {on:true, v:229} ]
+    }),
+    makeDevice('ESP003', 'Storage Room', {
+      online: false,
+      temp: 31.4, hum: 72, solar: 8.4,
+      bats: [ {v:48.1, soc:41, mode:'Discharging'}, {v:12.4, soc:38, mode:'Discharging'} ],
+      acPwr: [ {on:true, v:227}, {on:false, v:0}, {on:false, v:0} ],
+      rules: [
+        makeRule('r1', 'Storage Humidity', 'Warn above 70% humidity',
+                 true, 1, 60, 'hum', 'gt', 70, 0,
+                 [{code:'alert', level:'warn'}]),
+        makeRule('r2', 'Storage AC Failure', 'Alert on any AC input failure',
+                 true, 2, 60, 'ac2', 'eq', 'OFF', 0,
+                 [{code:'alert', level:'crit'}, {code:'notify'}])
+      ]
+    })
+  ],
+  currentDeviceId: 'ESP001',
+  theme: localStorage.getItem('theme') || 'dark',
+  currentTab: 'dashboard',
+  draftRule: null
+};
+
+function dev(){ return G.devices.find(d => d.id === G.currentDeviceId); }
+function getDev(id){ return G.devices.find(d => d.id === id); }
+
+/* ---------- persistence ---------- */
+function savePersist(){
+  try{
+    const payload = {
+      currentDeviceId: G.currentDeviceId,
+      devices: G.devices.map(d => ({
+        id: d.id, name: d.name,
+        relays: d.relays.map(r => ({...r, pending:false})),
+        rules: d.rules,
+        settings: d.settings
+      }))
+    };
+    localStorage.setItem('iot-multi-v1', JSON.stringify(payload));
+  }catch(e){}
+}
+function loadPersist(){
+  try{
+    const raw = localStorage.getItem('iot-multi-v1');
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (data.currentDeviceId && getDev(data.currentDeviceId)){
+      G.currentDeviceId = data.currentDeviceId;
+    }
+    data.devices.forEach(saved => {
+      const d = getDev(saved.id);
+      if (!d) return;
+      if (saved.name) d.name = saved.name;
+      if (saved.settings) Object.assign(d.settings, saved.settings);
+      if (saved.relays) saved.relays.forEach((r,i) => {
+        if (d.relays[i]) Object.assign(d.relays[i], r, {pending:false});
+      });
+      if (saved.rules) d.rules = saved.rules;
+    });
+  }catch(e){}
+}
+
+/* ============================================================
+   3. TOPBAR HEIGHT SYNC (for sticky sidebar)
+   ============================================================ */
+function updateTopbarHeight(){
+  const tb = document.querySelector('.topbar');
+  if (tb) document.documentElement.style.setProperty('--topbar-h', tb.offsetHeight + 'px');
+}
+
+/* ============================================================
+   4. THEME
+   ============================================================ */
+const htmlEl = document.documentElement;
+const themeBtn = $('themeBtn');
+function applyTheme(t){
+  G.theme = t;
+  htmlEl.dataset.theme = t;
+  localStorage.setItem('theme', t);
+  themeBtn.textContent = t === 'dark' ? '☀️' : '🌙';
+  themeBtn.title = t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+  updateTopbarHeight();
+  drawChart();
+}
+themeBtn.addEventListener('click', () => {
+  applyTheme(G.theme === 'dark' ? 'light' : 'dark');
+  toast('Switched to ' + G.theme + ' mode', 'info');
+});
+
+/* ============================================================
+   5. TOASTS
+   ============================================================ */
+function toast(msg, type){
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || 'info');
+  el.textContent = msg;
+  $('toasts').appendChild(el);
+  setTimeout(() => {
+    el.style.transition = 'opacity .3s, transform .3s';
+    el.style.opacity = '0';
+    el.style.transform = 'translateX(24px)';
+    setTimeout(() => el.remove(), 320);
+  }, 2600);
+}
+
+/* ============================================================
+   6. ALERTS + EVENTS (per device)
+   ============================================================ */
+function pushAlert(d, sev, title, msg, key){
+  if (key && d.alerts.some(a => a.key === key && !a.ack)) return;
+  d.alerts.unshift({
+    id: 'a' + (++d.alertSeq),
+    key, sev, title, msg,
+    time: clock(), ack: false
+  });
+  if (d.alerts.length > 40) d.alerts.pop();
+  if (d === dev()) renderAlerts();
+}
+function pushEvent(d, text, sev){
+  d.events.unshift({
+    id: 'e' + (++d.eventSeq),
+    text, sev: sev || 'info', time: clock()
+  });
+  if (d.events.length > 30) d.events.pop();
+  if (d === dev()) renderEvents();
+}
+
+function ackAlert(alertId){
+  const d = dev();
+  const a = d.alerts.find(x => x.id === alertId);
+  if (!a) return;
+  a.ack = true;
+  renderAlerts();
+  toast('Alert acknowledged — underlying fault may still be active', 'info');
+  pushEvent(d, 'Admin acknowledged: ' + a.title, 'warn');
+}
+window.ackAlert = ackAlert;
+
+function renderAlerts(){
+  const d = dev();
+  const list = $('alertList');
+  const open = d.alerts.filter(a => !a.ack).length;
+  const badge = $('alertCount');
+  badge.textContent = open;
+  badge.className = 'badge ' + (open ? 'crit' : 'ok');
+
+  if (!d.alerts.length){
+    list.innerHTML = '<div class="empty">✅ No alerts — all systems normal</div>';
+    return;
+  }
+  list.innerHTML = d.alerts.slice(0,12).map(a => `
+    <div class="alert ${a.sev} ${a.ack ? 'acked' : ''}">
+      <div class="alert-icon">${a.sev === 'crit' ? '⛔' : a.sev === 'warn' ? '⚠️' : 'ℹ️'}</div>
+      <div class="alert-body">
+        <div class="alert-title">${escapeHtml(a.title)}</div>
+        <div class="alert-msg">${escapeHtml(a.msg)}</div>
+        <div class="alert-time">${a.time}</div>
+      </div>
+      ${a.ack
+        ? '<span class="ack-tag">ACK</span>'
+        : `<button class="btn tiny" onclick="ackAlert('${a.id}')">Ack</button>`}
+    </div>`).join('');
+}
+
+function renderEvents(){
+  const d = dev();
+  const list = $('eventList');
+  if (!d.events.length){
+    list.innerHTML = '<div class="empty">No events recorded</div>';
+    return;
+  }
+  list.innerHTML = d.events.slice(0,14).map(e => `
+    <div class="alert ${e.sev}">
+      <div class="alert-icon">${e.sev === 'crit' ? '⛔' : e.sev === 'warn' ? '⚠️' : '•'}</div>
+      <div class="alert-body">
+        <div class="alert-msg" style="color:var(--text); font-weight:600">${escapeHtml(e.text)}</div>
+        <div class="alert-time">${e.time}</div>
+      </div>
+    </div>`).join('');
+}
+
+/* ============================================================
+   7. SIDEBAR / DEVICE LIST
+   ============================================================ */
+const sidebar = $('sidebar');
+const sidebarBackdrop = $('sidebarBackdrop');
+
+function openSidebar(){
+  sidebar.classList.add('open');
+  sidebarBackdrop.hidden = false;
+}
+function closeSidebar(){
+  sidebar.classList.remove('open');
+  sidebarBackdrop.hidden = true;
+}
+$('sidebarToggle').addEventListener('click', () => {
+  if (sidebar.classList.contains('open')) closeSidebar();
+  else openSidebar();
+});
+sidebarBackdrop.addEventListener('click', closeSidebar);
+
+function renderDeviceList(){
+  const list = $('deviceList');
+  $('deviceCount').textContent = G.devices.length;
+  list.innerHTML = G.devices.map(x => `
+    <button class="device-item ${x.id === G.currentDeviceId ? 'active' : ''}"
+            data-device="${x.id}">
+      <span class="dot ${x.online ? 'ok' : 'crit'}"></span>
+      <div class="di-info">
+        <div class="di-name">${escapeHtml(x.name)}</div>
+        <div class="di-meta">${x.id} · ${x.online ? 'Online' : 'Offline'}</div>
+      </div>
+      ${x.id === G.currentDeviceId ? '<span class="check">✓</span>' : ''}
+    </button>
+  `).join('');
+
+  list.querySelectorAll('[data-device]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      selectDevice(btn.dataset.device);
+      closeSidebar();
+    });
+  });
+}
+
+function selectDevice(id){
+  if (id === G.currentDeviceId) return;
+  if (!getDev(id)) return;
+  G.currentDeviceId = id;
+  G.draftRule = null;
+  savePersist();
+  renderAll();
+  toast('Switched to ' + getDev(id).name, 'info');
+}
+
+function addDevicePrompt(){
+  const name = prompt('New device name (e.g. Server Room C):');
+  if (!name) return;
+  let baseNum = 4;
+  const existing = G.devices.map(d => d.id);
+  while (existing.includes('ESP' + String(baseNum).padStart(3, '0'))) baseNum++;
+  const newId = 'ESP' + String(baseNum).padStart(3, '0');
+  const newDev = makeDevice(newId, name.trim());
+  newDev.online = false;
+  newDev.lastSeenStr = clock();
+  G.devices.push(newDev);
+  savePersist();
+  renderDeviceList();
+  toast('Device "' + name.trim() + '" added (' + newId + ')', 'ok');
+  pushEvent(newDev, 'Device registered as ' + newId, 'info');
+}
+$('addDeviceBtn').addEventListener('click', addDevicePrompt);
+
+/* ============================================================
+   8. TABS
+   ============================================================ */
+function switchTab(name){
+  G.currentTab = name;
+  document.querySelectorAll('.tab').forEach(t =>
+    t.classList.toggle('active', t.dataset.tab === name));
+  ['dashboard','relays','rules','settings'].forEach(n =>
+    $('view-' + n).hidden = n !== name);
+
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'relays') renderRelaysPage();
+  if (name === 'rules') renderRulesPage();
+  if (name === 'settings') renderSettingsPage();
+}
+$('tabs').addEventListener('click', e => {
+  const t = e.target.closest('.tab');
+  if (t) switchTab(t.dataset.tab);
+});
+
+/* ============================================================
+   9. CONTEXT BAR
+   ============================================================ */
+function renderContextBar(){
+  const d = dev();
+  $('ctxName').textContent = d.name;
+  $('ctxId').textContent = d.id;
+  $('ctxDot').className = 'dot ' + (d.online ? 'ok' : 'crit');
+  $('ctxStatus').textContent = d.online
+    ? 'Online · telemetry live'
+    : 'Offline · last seen ' + d.lastSeenStr;
+  $('ctxHint').textContent = G.devices.length + ' device' + (G.devices.length > 1 ? 's' : '') + ' registered';
+}
+
+/* ============================================================
+   10. DASHBOARD RENDER
+   ============================================================ */
+function setBadge(id, cls, text){
+  const el = $(id);
+  if (!el) return;
+  el.className = 'badge ' + cls;
+  el.textContent = text;
+}
+
+function renderDashboard(){
+  const d = dev();
+  const s = d.settings;
+  const on = d.online;
+
+  document.body.classList.toggle('is-offline', !on);
+
+  /* ---- top bar / banner ---- */
+  $('lastUpdate').textContent = 'Updated ' + (on ? clock() : d.lastSeenStr);
+  $('offlineBanner').hidden = on;
+  $('offlineName').textContent = d.name;
+  $('lastSeen').textContent = d.lastSeenStr;
+
+  /* ---- device KPI ---- */
+  $('cardDevice').className = 'card kpi ' + (on ? 'st-ok' : 'st-off');
+  setBadge('devBadge', on ? 'ok' : 'off', on ? 'Online' : 'Offline');
+  $('devVal').textContent = d.id;
+  $('devSub').textContent = on
+    ? 'MQTT / TLS · RSSI −58 dBm'
+    : 'No telemetry since ' + d.lastSeenStr;
+
+  /* ---- temperature ---- */
+  const t = d.temp;
+  let ts = 'ok', tl = 'Normal';
+  if (!on) { ts='off'; tl='Offline'; }
+  else if (t >= s.tempCrit) { ts='crit'; tl='Critical'; }
+  else if (t >= s.tempWarn) { ts='warn'; tl='Warm'; }
+  else if (t < s.tempLow)   { ts='warn'; tl='Low'; }
+  $('tempVal').textContent = on ? fmt(t) : '--';
+  $('cardTemp').className = 'card kpi st-' + ts;
+  setBadge('tempBadge', ts, tl);
+  $('tempSub').textContent = `Alert ≥ ${s.tempWarn}/${s.tempCrit} °C · Recovery ≤ ${s.tempRecover} °C`;
+
+  /* ---- humidity ---- */
+  const h = d.hum;
+  let hs='ok', hl='Normal';
+  if (!on) { hs='off'; hl='Offline'; }
+  else if (h >= s.humCrit) { hs='crit'; hl='Critical'; }
+  else if (h >= s.humWarn) { hs='warn'; hl='High'; }
+  else if (h < s.humLow)   { hs='warn'; hl='Low'; }
+  $('humVal').textContent = on ? Math.round(h) : '--';
+  $('cardHum').className = 'card kpi st-' + hs;
+  setBadge('humBadge', hs, hl);
+  $('humSub').textContent = `Alert ≥ ${s.humWarn}/${s.humCrit} % · Recovery ≤ ${s.humRecover} %`;
+
+  /* ---- fire ---- */
+  const fireActive = d.fire === 'DETECTED';
+  $('fireVal').textContent = on ? (fireActive ? 'FIRE DETECTED' : 'NORMAL') : 'UNKNOWN';
+  $('cardFire').className = 'card kpi ' + (!on ? 'st-off' : fireActive ? 'st-crit' : 'st-ok');
+  setBadge('fireBadge',
+           !on ? 'off' : fireActive ? 'crit' : 'ok',
+           !on ? 'Unknown' : fireActive ? 'Emergency' : 'Normal');
+
+  /* ---- AC power ---- */
+  $('acTiles').innerHTML = d.acPwr.map((p, i) => {
+    const n = i + 1;
+    let cls='ok', val=p.on?'ON':'OFF', sub;
+    if (!on) { cls='off'; val='--'; sub='No data · stale'; }
+    else if (!p.on) { cls='crit'; sub='0 V · Power Failure'; }
+    else if (p.v < s.acUnderVolt) { cls='warn'; sub=p.v + ' V · Under voltage'; }
+    else if (p.v > s.acOverVolt)  { cls='warn'; sub=p.v + ' V · Over voltage'; }
+    else { sub = p.v + ' V · Normal'; }
+    return `
+      <div class="card tile st-${cls}">
+        <div class="tile-top">
+          <span class="tile-name">AC Power ${n}</span>
+          <span class="dot ${cls}"></span>
+        </div>
+        <div class="tile-value">${val}</div>
+        <div class="tile-sub">${sub}</div>
+      </div>`;
+  }).join('');
+
+  /* ---- power backup ---- */
+  const ipsCards = d.ips.map((p, i) => {
+    const n = i + 1;
+    const cls = !on ? 'off' : p.state === 'ON' ? 'ok' : p.state === 'FAULT' ? 'crit' : 'warn';
+    return `
+      <div class="card tile st-${cls}">
+        <div class="tile-top">
+          <span class="tile-name">IPS ${n}</span>
+          <span class="dot ${cls}"></span>
+        </div>
+        <div class="tile-value">${on ? p.state : '--'}</div>
+        <div class="tile-sub">${on ? 'Mode · ' + p.mode : 'No data'}</div>
+      </div>`;
+  }).join('');
+
+  const batCards = d.bats.map((b, i) => {
+    const n = i + 1;
+    const warn = s['bat'+n+'SocWarn'];
+    const crit = s['bat'+n+'SocCrit'];
+    let cls = 'ok';
+    if (!on) cls = 'off';
+    else if (b.soc < crit) cls = 'crit';
+    else if (b.soc < warn) cls = 'warn';
+    return `
+      <div class="card tile st-${cls}">
+        <div class="tile-top">
+          <span class="tile-name">Battery Bank ${n}</span>
+          <span class="dot ${cls}"></span>
+        </div>
+        <div class="tile-row">
+          <div class="tile-value">${on ? fmt(b.v) + ' V' : '--'}</div>
+          <div class="tile-soc">${on ? Math.round(b.soc) + '%' : '--'}</div>
+        </div>
+        <div class="bar">
+          <div class="bar-fill ${cls}" style="width:${on ? b.soc : 0}%"></div>
+        </div>
+        <div class="tile-sub">${on ? 'SOC · ' + b.mode : 'Sensor offline'}</div>
+      </div>`;
+  }).join('');
+
+  const solarCls = !on ? 'off' : d.solar > s.solarWarn ? 'ok' : d.solar > s.solarCrit ? 'warn' : 'crit';
+  const solarSub = on
+    ? (d.solar > s.solarWarn ? 'Charging available' : d.solar > s.solarCrit ? 'Low solar input' : 'No solar input')
+    : 'No data';
+  const solarCard = `
+    <div class="card tile st-${solarCls}">
+      <div class="tile-top">
+        <span class="tile-name">Solar Panel</span>
+        <span class="dot ${solarCls}"></span>
+      </div>
+      <div class="tile-value">${on ? fmt(d.solar) + ' V' : '--'}</div>
+      <div class="tile-sub">${solarSub}</div>
+    </div>`;
+
+  $('powerTiles').innerHTML = ipsCards + batCards + solarCard;
+
+  /* ---- cooling ---- */
+  $('coolingTiles').innerHTML = d.acUnits.map((u, i) => {
+    const n = i + 1;
+    const mismatch = u.cmd !== u.actual;
+    const cls = !on ? 'off' : mismatch ? 'warn' : u.actual === 'ON' ? 'ok' : 'off';
+    return `
+      <div class="card tile st-${cls}">
+        <div class="tile-top">
+          <span class="tile-name">AC Unit ${n}</span>
+          <span class="dot ${cls}"></span>
+        </div>
+        <div class="tile-value">${on ? u.actual : '--'}</div>
+        <div class="tile-sub">${on
+          ? (mismatch ? 'Commanded ' + u.cmd + ' · Feedback mismatch'
+                     : 'Commanded ' + u.cmd + ' · Confirmed')
+          : 'No data'}</div>
+      </div>`;
+  }).join('');
+
+  /* ---- relay quick tiles ---- */
+  renderRelayQuickTiles();
+
+  /* ---- mini rules ---- */
+  renderRulesMini();
+
+  /* ---- alerts + events ---- */
+  renderAlerts();
+  renderEvents();
+
+  /* ---- chart ---- */
+  drawChart();
+}
+
+function renderRelayQuickTiles(){
+  const d = dev();
+  const wrap = $('relayQuickTiles');
+  wrap.innerHTML = d.relays.map(r => {
+    let cls='off', badgeCls='off', badgeTxt='OFF';
+    if (!d.online) { cls='off'; badgeTxt='OFFLINE'; }
+    else if (r.pending) { cls='info'; badgeCls='info'; badgeTxt='PENDING'; }
+    else if (r.on) { cls='ok'; badgeCls='ok'; badgeTxt='ON'; }
+    else { cls='off'; badgeCls='off'; badgeTxt='OFF'; }
+
+    const allow = d.online && r.mode === 'manual' && r.manual && !r.pending;
+
+    return `
+      <div class="card relay-tile st-${cls}">
+        <div class="card-head" style="margin-bottom:8px">
+          <div>
+            <div class="relay-name">${escapeHtml(r.name)}</div>
+            <div class="relay-mode">${r.mode.toUpperCase()} · GPIO ${r.gpio}</div>
+          </div>
+          <span class="badge ${badgeCls}">${badgeTxt}</span>
+        </div>
+        <div class="relay-foot">
+          <label class="switch ${r.pending ? 'pending' : ''}">
+            <input type="checkbox" ${r.on ? 'checked' : ''}
+                   data-quickrelay="${r.id}" ${allow ? '' : 'disabled'}>
+            <span class="slider"></span>
+          </label>
+          <div class="relay-meta">
+            ${r.mode === 'manual' ? 'Manual control' : 'Auto (rule-driven)'}
+            <br>Last: <b>${escapeHtml(r.lastCmd || '—')}</b>
+          </div>
+        </div>
+        <a class="relay-link" data-gorelay="1">Configure relay →</a>
+      </div>`;
+  }).join('');
+
+  wrap.querySelectorAll('input[data-quickrelay]').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const r = d.relays.find(x => x.id === +inp.dataset.quickrelay);
+      if (!r) return;
+      if (r.mode !== 'manual'){
+        inp.checked = r.on;
+        toast('Relay is in Auto mode — switch to Manual first', 'warn');
+        return;
+      }
+      commandRelay(r, inp.checked, 'Dashboard toggle');
+    });
+  });
+  wrap.querySelectorAll('[data-gorelay]').forEach(a =>
+    a.addEventListener('click', () => switchTab('relays')));
+}
+
+function renderRulesMini(){
+  const d = dev();
+  const active = d.rules.filter(r => r.enabled).length;
+  const total = d.rules.reduce((s,r) => s + r.runCount, 0);
+  $('statRules').textContent = active;
+  $('statTrig').textContent = total;
+  $('statFail').textContent = 0;
+  const badge = $('rulesActive');
+  badge.textContent = active + ' / ' + d.rules.length;
+  badge.className = 'badge ' + (active ? 'info' : 'off');
+
+  const wrap = $('rulesMini');
+  if (!d.rules.length){
+    wrap.innerHTML = '<div class="empty">No rules configured for this device</div>';
+    return;
+  }
+  wrap.innerHTML = d.rules.map(r => `
+    <div class="rule-row ${r.enabled ? '' : 'disabled'}" style="padding:9px 11px">
+      <span class="dot ${r.enabled ? 'ok' : 'off'}"
+            style="width:8px;height:8px;box-shadow:none"></span>
+      <div class="info">
+        <div class="rule-title" style="font-size:12px">${escapeHtml(r.name)}</div>
+        <div class="rule-meta">Runs ${r.runCount} · Cooldown ${r.cooldown}s</div>
+      </div>
+    </div>`).join('');
+}
+
+/* ============================================================
+   11. RELAY ENGINE
+   ============================================================ */
+function commandRelay(r, wantOn, source){
+  const d = dev();
+  if (!d.online){ toast('Device offline — command blocked', 'err'); return false; }
+  if (r.pending) return false;
+  if (r.on === wantOn) return true;
+
+  const now = Date.now();
+  if (wantOn && r.lastOffAt && (now - r.lastOffAt)/1000 < r.minOff){
+    toast(r.name + ': min OFF time (' + r.minOff + 's) not elapsed', 'warn');
+    return false;
+  }
+  if (!wantOn && r.lastOnAt && (now - r.lastOnAt)/1000 < r.minOn){
+    toast(r.name + ': min ON time (' + r.minOn + 's) not elapsed', 'warn');
+    return false;
+  }
+
+  r.pending = true;
+  r.lastCmd = (source || 'manual') + ' → ' + (wantOn ? 'ON' : 'OFF') + ' @ ' + clock();
+  pushEvent(d, r.name + ' → ' + (wantOn ? 'ON' : 'OFF') + ' command published', 'info');
+  renderAll();
+
+  setTimeout(() => {
+    const ok = Math.random() > 0.08;
+    r.pending = false;
+    if (ok){
+      r.on = wantOn;
+      if (wantOn) r.lastOnAt = Date.now();
+      else r.lastOffAt = Date.now();
+      toast(r.name + ' ' + (wantOn ? 'ON' : 'OFF') + ' confirmed by device', 'ok');
+      pushEvent(d, r.name + ' confirmed ' + (wantOn ? 'ON' : 'OFF'), 'info');
+    } else {
+      toast(r.name + ' command failed — no acknowledgement', 'err');
+      pushAlert(d, 'warn', 'Relay Command Failed',
+                r.name + ' did not acknowledge within feedback timeout.',
+                'relayfail-' + r.id);
+      pushEvent(d, r.name + ' command FAILED', 'crit');
+    }
+    renderAll();
+  }, 800 + Math.random() * 900);
+
+  return true;
+}
+
+/* ============================================================
+   12. RELAYS PAGE
+   ============================================================ */
+function renderRelaysPage(){
+  const d = dev();
+  const grid = $('relayPageGrid');
+
+  grid.innerHTML = d.relays.map(r => `
+    <div class="card relay-card relay-big" id="relayCard${r.id}">
+      <div class="relay-head">
+        <div style="flex:1; min-width:0">
+          <input class="relay-title-input" data-name="${r.id}"
+                 value="${escapeHtml(r.name)}" maxlength="40">
+          <div class="relay-subline">
+            GPIO ${r.gpio} · ${r.activeHigh ? 'Active HIGH' : 'Active LOW'}
+            · Default safe: ${r.defaultSafe}
+          </div>
+        </div>
+        <div class="mode-switch">
+          <button class="mode-btn ${r.mode === 'manual' ? 'active manual' : ''}"
+                  data-mode="manual" data-relay="${r.id}">Manual</button>
+          <button class="mode-btn ${r.mode === 'auto' ? 'active auto' : ''}"
+                  data-mode="auto" data-relay="${r.id}">Auto</button>
+        </div>
+      </div>
+
+      <div class="state-display" id="stateDisp${r.id}">
+        <div>
+          <div class="state-label">Confirmed Output</div>
+          <div class="state-val" id="stateVal${r.id}">—</div>
+        </div>
+        <div class="state-info" id="stateInfo${r.id}">—</div>
+      </div>
+
+      <div class="manual-controls">
+        <button class="btn success" data-relay-on="${r.id}">⏻ ON</button>
+        <button class="btn danger" data-relay-off="${r.id}">⏼ OFF</button>
+      </div>
+
+      <div class="relay-config-section">
+        <h4>Hardware</h4>
+        <div class="form-grid">
+          <div class="field"><label>GPIO pin</label>
+            <input type="number" data-cfg="gpio" data-relay="${r.id}" value="${r.gpio}">
+          </div>
+          <div class="field"><label>Active logic</label>
+            <select data-cfg="activeHigh" data-relay="${r.id}">
+              <option value="true" ${r.activeHigh ? 'selected' : ''}>Active HIGH</option>
+              <option value="false" ${!r.activeHigh ? 'selected' : ''}>Active LOW</option>
+            </select>
+          </div>
+          <div class="field"><label>Default safe state</label>
+            <select data-cfg="defaultSafe" data-relay="${r.id}">
+              <option ${r.defaultSafe === 'OFF' ? 'selected' : ''}>OFF</option>
+              <option ${r.defaultSafe === 'ON' ? 'selected' : ''}>ON</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="relay-config-section">
+        <h4>Permissions</h4>
+        <div class="form-grid">
+          <div class="field row">
+            <input type="checkbox" data-cfg="manual" data-relay="${r.id}"
+                   ${r.manual ? 'checked' : ''}>
+            <label>Allow manual control</label>
+          </div>
+          <div class="field row">
+            <input type="checkbox" data-cfg="auto" data-relay="${r.id}"
+                   ${r.auto ? 'checked' : ''}>
+            <label>Allow automatic control</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="relay-config-section">
+        <h4>Timings &amp; Safety</h4>
+        <div class="form-grid">
+          <div class="field"><label>Min ON (s)</label>
+            <input type="number" min="0" data-cfg="minOn" data-relay="${r.id}" value="${r.minOn}">
+          </div>
+          <div class="field"><label>Min OFF (s)</label>
+            <input type="number" min="0" data-cfg="minOff" data-relay="${r.id}" value="${r.minOff}">
+          </div>
+          <div class="field"><label>Max ON (s)</label>
+            <input type="number" min="0" data-cfg="maxOn" data-relay="${r.id}" value="${r.maxOn}">
+          </div>
+          <div class="field"><label>Cmd timeout (s)</label>
+            <input type="number" min="1" data-cfg="cmdTimeout" data-relay="${r.id}" value="${r.cmdTimeout}">
+          </div>
+          <div class="field"><label>Feedback timeout (s)</label>
+            <input type="number" min="1" data-cfg="fbTimeout" data-relay="${r.id}" value="${r.fbTimeout}">
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+
+  /* mode switch */
+  grid.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = d.relays.find(x => x.id === +btn.dataset.relay);
+      if (!r) return;
+      const newMode = btn.dataset.mode;
+      if (r.mode === newMode) return;
+      r.mode = newMode;
+      savePersist();
+      renderRelaysPage();
+      renderDashboard();
+      toast(r.name + ' switched to ' + newMode.toUpperCase() + ' mode',
+            newMode === 'auto' ? 'ok' : 'info');
+      pushEvent(d, r.name + ' mode → ' + newMode.toUpperCase(), 'info');
+    });
+  });
+
+  /* name inputs */
+  grid.querySelectorAll('input[data-name]').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const r = d.relays.find(x => x.id === +inp.dataset.name);
+      if (!r) return;
+      r.name = inp.value.trim() || ('Relay ' + r.id);
+      inp.value = r.name;
+      savePersist();
+      renderDashboard();
+      toast('Relay name updated', 'ok');
+    });
+  });
+
+  /* config inputs */
+  grid.querySelectorAll('[data-cfg]').forEach(inp => {
+    const key = inp.dataset.cfg;
+    const r = d.relays.find(x => x.id === +inp.dataset.relay);
+    if (!r) return;
+    inp.addEventListener('change', () => {
+      let v;
+      if (inp.type === 'checkbox') v = inp.checked;
+      else if (inp.type === 'number') v = parseFloat(inp.value) || 0;
+      else if (key === 'activeHigh') v = inp.value === 'true';
+      else v = inp.value;
+      r[key] = v;
+      savePersist();
+      renderRelaysPage();
+      renderDashboard();
+      toast(r.name + ' · ' + key + ' updated', 'ok');
+    });
+  });
+
+  /* ON / OFF */
+  grid.querySelectorAll('[data-relay-on]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = d.relays.find(x => x.id === +btn.dataset.relayOn);
+      if (!r) return;
+      if (r.mode !== 'manual'){ toast('Switch to Manual mode first', 'warn'); return; }
+      if (!r.manual){ toast('Manual control disabled for this relay', 'warn'); return; }
+      commandRelay(r, true, 'Relays page');
+    });
+  });
+  grid.querySelectorAll('[data-relay-off]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = d.relays.find(x => x.id === +btn.dataset.relayOff);
+      if (!r) return;
+      if (r.mode !== 'manual'){ toast('Switch to Manual mode first', 'warn'); return; }
+      if (!r.manual){ toast('Manual control disabled for this relay', 'warn'); return; }
+      commandRelay(r, false, 'Relays page');
+    });
+  });
+
+  updateRelayLiveStates();
+}
+
+function updateRelayLiveStates(){
+  const d = dev();
+  d.relays.forEach(r => {
+    const disp = $('stateDisp' + r.id);
+    const val = $('stateVal' + r.id);
+    const info = $('stateInfo' + r.id);
+    const onBtn = document.querySelector(`[data-relay-on="${r.id}"]`);
+    const offBtn = document.querySelector(`[data-relay-off="${r.id}"]`);
+    if (!disp || !val || !info) return;
+
+    let cls = 'is-off', txt = r.on ? 'ON' : 'OFF';
+    let infoTxt = 'Last: ' + escapeHtml(r.lastCmd || '—');
+
+    if (!d.online){
+      cls = 'is-offline'; txt = 'OFFLINE';
+      infoTxt = 'Device offline<br>Commands blocked';
+    } else if (r.pending){
+      cls = 'is-pending'; txt = 'PENDING…';
+      infoTxt = 'Awaiting device ACK<br>MQTT QoS 1';
+    } else if (r.mode === 'auto'){
+      infoTxt = 'Auto mode · rule-driven<br>Last: ' + escapeHtml(r.lastCmd || '—');
+    }
+
+    disp.className = 'state-display ' + cls;
+    val.textContent = txt;
+    info.innerHTML = infoTxt;
+
+    const allow = d.online && r.mode === 'manual' && r.manual && !r.pending;
+    if (onBtn) onBtn.disabled = !allow || r.on;
+    if (offBtn) offBtn.disabled = !allow || !r.on;
+  });
+}
+
+/* ============================================================
+   13. RULES PAGE
+   ============================================================ */
+const SOURCES = [
+  { v:'temp', l:'Temperature (°C)' },
+  { v:'hum', l:'Humidity (%)' },
+  { v:'bat1v', l:'Battery 1 Voltage (V)' },
+  { v:'bat1soc', l:'Battery 1 SOC (%)' },
+  { v:'bat2v', l:'Battery 2 Voltage (V)' },
+  { v:'bat2soc', l:'Battery 2 SOC (%)' },
+  { v:'solar', l:'Solar Voltage (V)' },
+  { v:'ac1', l:'AC Power 1 (ON/OFF)' },
+  { v:'ac2', l:'AC Power 2 (ON/OFF)' },
+  { v:'ac3', l:'AC Power 3 (ON/OFF)' },
+  { v:'ips1', l:'IPS 1 (ON/OFF/FAULT)' },
+  { v:'ips2', l:'IPS 2 (ON/OFF/FAULT)' },
+  { v:'fire', l:'Fire Alarm (NORMAL/DETECTED)' },
+  { v:'relay1', l:'Relay 1 State (ON/OFF)' },
+  { v:'relay2', l:'Relay 2 State (ON/OFF)' },
+  { v:'device', l:'Device (ONLINE/OFFLINE)' }
+];
+const OPERATORS = [
+  { v:'gt', l:'> greater than' },
+  { v:'lt', l:'< less than' },
+  { v:'gte', l:'≥ greater or equal' },
+  { v:'lte', l:'≤ less or equal' },
+  { v:'eq', l:'= equal to' },
+  { v:'neq', l:'≠ not equal to' }
+];
+const ACTIONS = [
+  { v:'relay1_on', l:'Relay 1 → ON' },
+  { v:'relay1_off', l:'Relay 1 → OFF' },
+  { v:'relay2_on', l:'Relay 2 → ON' },
+  { v:'relay2_off', l:'Relay 2 → OFF' },
+  { v:'alert', l:'Send Alert' },
+  { v:'notify', l:'Notify Admin' }
+];
+
+function sourceLabel(v){ return (SOURCES.find(s => s.v === v) || {}).l || v; }
+function opLabel(v){ return (OPERATORS.find(o => o.v === v) || {}).l || v; }
+function actionLabel(a){
+  if (a.code === 'alert') return 'Alert (' + (a.level || 'warn') + ')';
+  return (ACTIONS.find(x => x.v === a.code) || {}).l || a.code;
+}
+
+function renderRulesPage(){
+  const d = dev();
+  $('rulesPageTitle').textContent = 'Automation Rules · ' + d.name + ' (' + d.id + ')';
+
+  const list = $('ruleListFull');
+  if (!d.rules.length){
+    list.innerHTML = '<div class="empty">No rules for this device yet — click "+ New Rule" to create one.</div>';
+  } else {
+    list.innerHTML = d.rules.map(r => `
+      <div class="rule-row ${r.enabled ? '' : 'disabled'}">
+        <span class="dot ${r.enabled ? 'ok' : 'off'}"></span>
+        <div class="info">
+          <div class="rule-title">${escapeHtml(r.name)}</div>
+          <div class="rule-desc">
+            IF <b>${escapeHtml(sourceLabel(r.source))}</b>
+            ${escapeHtml(opLabel(r.operator))}
+            <b>${escapeHtml(String(r.value))}</b>
+            ${r.delay ? ' for ' + r.delay + 's' : ''}
+            → ${r.actions.map(a => escapeHtml(actionLabel(a))).join(', ')}
+          </div>
+          <div class="rule-meta">
+            Priority ${r.priority} · Cooldown ${r.cooldown}s · Runs ${r.runCount}
+          </div>
+        </div>
+        <div class="actions">
+          <label class="switch">
+            <input type="checkbox" ${r.enabled ? 'checked' : ''} data-rulenable="${r.id}">
+            <span class="slider"></span>
+          </label>
+          <button class="btn tiny" data-ruleedit="${r.id}">Edit</button>
+          <button class="btn tiny danger" data-ruledelete="${r.id}">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  list.querySelectorAll('[data-rulenable]').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const r = d.rules.find(x => x.id === inp.dataset.rulenable);
+      if (!r) return;
+      r.enabled = inp.checked;
+      savePersist();
+      renderRulesPage();
+      renderDashboard();
+      toast('Rule "' + r.name + '" ' + (r.enabled ? 'enabled' : 'disabled'),
+            r.enabled ? 'ok' : 'info');
+      pushEvent(d, 'Rule ' + (r.enabled ? 'ENABLED' : 'DISABLED') + ': ' + r.name, 'info');
+    });
+  });
+  list.querySelectorAll('[data-ruleedit]').forEach(btn => {
+    btn.addEventListener('click', () => openRuleForm(btn.dataset.ruleedit));
+  });
+  list.querySelectorAll('[data-ruledelete]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = d.rules.find(x => x.id === btn.dataset.ruledelete);
+      if (!r) return;
+      if (!confirm('Delete rule "' + r.name + '"? This affects only ' + d.name + '.')) return;
+      d.rules = d.rules.filter(x => x.id !== r.id);
+      savePersist();
+      renderRulesPage();
+      renderDashboard();
+      toast('Rule deleted', 'info');
+    });
+  });
+
+  if (G.draftRule) renderRuleForm();
+  else $('ruleFormContainer').innerHTML = '';
+}
+
+$('newRuleBtn').addEventListener('click', () => openRuleForm(null));
+
+function openRuleForm(id){
+  const d = dev();
+  if (id){
+    const r = d.rules.find(x => x.id === id);
+    if (!r) return;
+    G.draftRule = JSON.parse(JSON.stringify(r));
+  } else {
+    G.draftRule = {
+      id: uid('rule'),
+      name: 'New Rule',
+      desc: '',
+      enabled: true,
+      priority: 1,
+      cooldown: 60,
+      source: 'temp',
+      operator: 'gt',
+      value: 35,
+      delay: 0,
+      actions: [{ code: 'relay1_on' }],
+      lastRun: 0, runCount: 0
+    };
+  }
+  renderRulesPage();
+  const el = $('ruleFormContainer');
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function renderRuleForm(){
+  const d = dev();
+  const r = G.draftRule;
+  const container = $('ruleFormContainer');
+  if (!r){ container.innerHTML = ''; return; }
+
+  container.innerHTML = `
+    <div class="rule-form">
+      <h3>${d.rules.find(x => x.id === r.id) ? 'Edit' : 'New'} Rule · ${escapeHtml(d.name)}</h3>
+
+      <div class="form-grid" style="margin-bottom:16px">
+        <div class="field">
+          <label>Rule name</label>
+          <input id="rf-name" value="${escapeHtml(r.name)}">
+        </div>
+        <div class="field" style="grid-column:span 2">
+          <label>Description</label>
+          <input id="rf-desc" value="${escapeHtml(r.desc)}">
+        </div>
+      </div>
+
+      <div class="rule-form-section">
+        <label>Condition (IF)</label>
+        <div class="condition-row">
+          <div class="field">
+            <label>Source</label>
+            <select id="rf-source">
+              ${SOURCES.map(s => `<option value="${s.v}" ${s.v === r.source ? 'selected' : ''}>${escapeHtml(s.l)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label>Operator</label>
+            <select id="rf-operator">
+              ${OPERATORS.map(o => `<option value="${o.v}" ${o.v === r.operator ? 'selected' : ''}>${escapeHtml(o.l)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field">
+            <label>Value</label>
+            <input id="rf-value" value="${escapeHtml(String(r.value))}">
+          </div>
+          <div class="field">
+            <label>Delay (s)</label>
+            <input id="rf-delay" type="number" min="0" value="${r.delay}">
+          </div>
+        </div>
+      </div>
+
+      <div class="rule-form-section">
+        <label>Actions (THEN)</label>
+        <div id="rf-actions"></div>
+        <button class="btn tiny" id="rf-add-action">+ Add action</button>
+      </div>
+
+      <div class="form-grid" style="margin-bottom:16px">
+        <div class="field">
+          <label>Priority</label>
+          <input id="rf-priority" type="number" min="1" value="${r.priority}">
+        </div>
+        <div class="field">
+          <label>Cooldown (s)</label>
+          <input id="rf-cooldown" type="number" min="0" value="${r.cooldown}">
+        </div>
+        <div class="field row" style="align-self:end; padding-bottom:6px">
+          <input type="checkbox" id="rf-enabled" ${r.enabled ? 'checked' : ''}>
+          <label for="rf-enabled">Rule enabled</label>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn" id="rf-cancel">Cancel</button>
+        <button class="btn primary" id="rf-save">Save Rule</button>
+      </div>
+    </div>
+  `;
+
+  renderActionRows();
+
+  $('rf-add-action').onclick = () => {
+    r.actions.push({ code: 'alert', level: 'warn' });
+    renderActionRows();
+  };
+  $('rf-cancel').onclick = () => {
+    G.draftRule = null;
+    renderRulesPage();
+  };
+  $('rf-save').onclick = saveRuleForm;
+
+  $('rf-source').onchange = e => { r.source = e.target.value; };
+  $('rf-operator').onchange = e => { r.operator = e.target.value; };
+  $('rf-value').oninput = e => { r.value = e.target.value; };
+  $('rf-delay').oninput = e => { r.delay = parseFloat(e.target.value) || 0; };
+  $('rf-priority').oninput = e => { r.priority = parseFloat(e.target.value) || 1; };
+  $('rf-cooldown').oninput = e => { r.cooldown = parseFloat(e.target.value) || 0; };
+  $('rf-enabled').onchange = e => { r.enabled = e.target.checked; };
+  $('rf-name').oninput = e => { r.name = e.target.value; };
+  $('rf-desc').oninput = e => { r.desc = e.target.value; };
+}
+
+function renderActionRows(){
+  const r = G.draftRule;
+  const wrap = $('rf-actions');
+  if (!wrap || !r) return;
+  wrap.innerHTML = r.actions.map((a, i) => `
+    <div class="action-row">
+      <div class="field">
+        <label>Action</label>
+        <select data-act-code="${i}">
+          ${ACTIONS.map(x => `<option value="${x.v}" ${x.v === a.code ? 'selected' : ''}>${escapeHtml(x.l)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field">
+        <label>Level (alerts)</label>
+        <select data-act-level="${i}" ${a.code === 'alert' ? '' : 'disabled'}>
+          <option value="warn" ${a.level === 'warn' ? 'selected' : ''}>Warning</option>
+          <option value="crit" ${a.level === 'crit' ? 'selected' : ''}>Critical</option>
+          <option value="info" ${a.level === 'info' ? 'selected' : ''}>Info</option>
+        </select>
+      </div>
+      <button class="btn remove danger" data-act-remove="${i}">✕</button>
+    </div>
+  `).join('');
+
+  wrap.querySelectorAll('[data-act-code]').forEach(sel => {
+    sel.onchange = () => {
+      const i = +sel.dataset.actCode;
+      r.actions[i].code = sel.value;
+      if (sel.value !== 'alert') delete r.actions[i].level;
+      renderActionRows();
+    };
+  });
+  wrap.querySelectorAll('[data-act-level]').forEach(sel => {
+    sel.onchange = () => {
+      const i = +sel.dataset.actLevel;
+      r.actions[i].level = sel.value;
+    };
+  });
+  wrap.querySelectorAll('[data-act-remove]').forEach(btn => {
+    btn.onclick = () => {
+      const i = +btn.dataset.actRemove;
+      r.actions.splice(i, 1);
+      if (!r.actions.length) r.actions.push({ code: 'alert', level: 'warn' });
+      renderActionRows();
+    };
+  });
+}
+
+function saveRuleForm(){
+  const d = dev();
+  const r = G.draftRule;
+  if (!r) return;
+  if (!r.name.trim()){ toast('Rule name is required', 'err'); return; }
+  if (!r.actions.length){ toast('Add at least one action', 'err'); return; }
+
+  const idx = d.rules.findIndex(x => x.id === r.id);
+  if (idx >= 0) d.rules[idx] = r;
+  else d.rules.push(r);
+
+  G.draftRule = null;
+  savePersist();
+  renderRulesPage();
+  renderDashboard();
+  toast('Rule "' + r.name + '" saved to ' + d.name, 'ok');
+  pushEvent(d, 'Rule saved: ' + r.name, 'info');
+}
+
+/* ============================================================
+   14. RULE ENGINE
+   ============================================================ */
+function getSourceValue(d, src){
+  switch(src){
+    case 'temp': return d.temp;
+    case 'hum': return d.hum;
+    case 'fire': return d.fire;
+    case 'ac1': return d.acPwr[0].on ? 'ON' : 'OFF';
+    case 'ac2': return d.acPwr[1].on ? 'ON' : 'OFF';
+    case 'ac3': return d.acPwr[2].on ? 'ON' : 'OFF';
+    case 'ips1': return d.ips[0].state;
+    case 'ips2': return d.ips[1].state;
+    case 'bat1v': return d.bats[0].v;
+    case 'bat1soc': return d.bats[0].soc;
+    case 'bat2v': return d.bats[1].v;
+    case 'bat2soc': return d.bats[1].soc;
+    case 'solar': return d.solar;
+    case 'relay1': return d.relays[0].on ? 'ON' : 'OFF';
+    case 'relay2': return d.relays[1].on ? 'ON' : 'OFF';
+    case 'device': return d.online ? 'ONLINE' : 'OFFLINE';
+    default: return null;
+  }
+}
+
+function checkOperator(a, op, b){
+  const an = parseFloat(a), bn = parseFloat(b);
+  const numeric = !isNaN(an) && !isNaN(bn);
+  switch(op){
+    case 'gt': return numeric && an > bn;
+    case 'lt': return numeric && an < bn;
+    case 'gte': return numeric && an >= bn;
+    case 'lte': return numeric && an <= bn;
+    case 'eq': return numeric ? an === bn : String(a).toUpperCase() === String(b).toUpperCase();
+    case 'neq': return numeric ? an !== bn : String(a).toUpperCase() !== String(b).toUpperCase();
+    default: return false;
+  }
+}
+
+function evaluateRulesForDevice(d){
+  if (!d.online) return;
+  const now = Date.now();
+  d.rules.forEach(rule => {
+    if (!rule.enabled){ d.ruleState[rule.id] = null; return; }
+    const val = getSourceValue(d, rule.source);
+    const cond = checkOperator(val, rule.operator, rule.value);
+
+    if (!cond){ d.ruleState[rule.id] = null; return; }
+    if (!d.ruleState[rule.id]) d.ruleState[rule.id] = now;
+    const elapsed = (now - d.ruleState[rule.id]) / 1000;
+    if (elapsed < (rule.delay || 0)) return;
+    if (now - (rule.lastRun || 0) < (rule.cooldown || 0) * 1000) return;
+
+    executeRule(d, rule, val);
+    rule.lastRun = now;
+    rule.runCount++;
+  });
+}
+
+function executeRule(d, rule, val){
+  const results = [];
+  rule.actions.forEach(act => {
+    if (act.code.startsWith('relay')){
+      const id = parseInt(act.code[5], 10);
+      const wantOn = act.code.endsWith('on');
+      const r = d.relays.find(x => x.id === id);
+      if (!r){ results.push('relay missing'); return; }
+      if (r.mode !== 'auto'){
+        results.push(r.name + ' skipped (manual)');
+        pushEvent(d, 'Rule "' + rule.name + '": ' + r.name + ' is manual — action skipped', 'warn');
+        return;
+      }
+      if (r.on === wantOn){ results.push(r.name + ' already ' + (wantOn ? 'ON' : 'OFF')); return; }
+      if (runRelayCommand(d, r, wantOn, 'Rule: ' + rule.name))
+        results.push(r.name + ' → ' + (wantOn ? 'ON' : 'OFF'));
+    } else if (act.code === 'alert'){
+      pushAlert(d, act.level || 'warn', 'Rule: ' + rule.name,
+                (rule.desc || rule.name) +
+                ' (value ' + (typeof val === 'number' ? val.toFixed(1) : val) + ')',
+                'rule-' + rule.id);
+      results.push('alert sent');
+    } else if (act.code === 'notify'){
+      pushEvent(d, '📧 Administrator notified by rule "' + rule.name + '"', 'info');
+      results.push('notified');
+    }
+  });
+  pushEvent(d, 'Automation executed: ' + rule.name + ' → ' + (results.join(', ') || 'no-op'), 'warn');
+}
+
+function runRelayCommand(d, r, wantOn, source){
+  if (!d.online) return false;
+  if (r.pending) return false;
+  if (r.on === wantOn) return true;
+  r.pending = true;
+  r.lastCmd = source + ' → ' + (wantOn ? 'ON' : 'OFF') + ' @ ' + clock();
+  setTimeout(() => {
+    r.pending = false;
+    if (Math.random() > 0.05){
+      r.on = wantOn;
+      if (wantOn) r.lastOnAt = Date.now();
+      else r.lastOffAt = Date.now();
+      pushEvent(d, r.name + ' confirmed ' + (wantOn ? 'ON' : 'OFF') + ' (rule)', 'info');
+    } else {
+      pushEvent(d, r.name + ' rule command FAILED', 'crit');
+    }
+    if (d === dev()) renderAll();
+  }, 900);
+  return true;
+}
+
+/* ============================================================
+   15. SETTINGS PAGE
+   ============================================================ */
+const SETTINGS_SCHEMA = [
+  { title:'🌡️ Environment', fields:[
+    { key:'tempLow', label:'Temp low (°C)', step:0.1 },
+    { key:'tempWarn', label:'Temp warn (°C)', step:0.1 },
+    { key:'tempCrit', label:'Temp critical (°C)', step:0.1 },
+    { key:'tempRecover', label:'Temp recover (°C)', step:0.1 },
+    { key:'humLow', label:'Humidity low (%)', step:1 },
+    { key:'humWarn', label:'Humidity warn (%)', step:1 },
+    { key:'humCrit', label:'Humidity critical (%)', step:1 },
+    { key:'humRecover', label:'Humidity recover (%)', step:1 }
+  ]},
+  { title:'🔋 Battery 1', fields:[
+    { key:'bat1VoltWarn', label:'Volt warn (V)', step:0.1 },
+    { key:'bat1VoltCrit', label:'Volt critical (V)', step:0.1 },
+    { key:'bat1SocWarn', label:'SOC warn (%)', step:1 },
+    { key:'bat1SocCrit', label:'SOC critical (%)', step:1 }
+  ]},
+  { title:'🔋 Battery 2', fields:[
+    { key:'bat2VoltWarn', label:'Volt warn (V)', step:0.1 },
+    { key:'bat2VoltCrit', label:'Volt critical (V)', step:0.1 },
+    { key:'bat2SocWarn', label:'SOC warn (%)', step:1 },
+    { key:'bat2SocCrit', label:'SOC critical (%)', step:1 }
+  ]},
+  { title:'☀️ Solar', fields:[
+    { key:'solarWarn', label:'Volt warn (V)', step:0.1 },
+    { key:'solarCrit', label:'Volt critical (V)', step:0.1 }
+  ]},
+  { title:'⚡ AC Power', fields:[
+    { key:'acNominal', label:'Nominal (V)', step:1 },
+    { key:'acUnderVolt', label:'Under (V)', step:1 },
+    { key:'acOverVolt', label:'Over (V)', step:1 }
+  ]},
+  { title:'⏱ Timings', fields:[
+    { key:'powerFailDelay', label:'Power fail delay (s)', step:1 },
+    { key:'deviceOfflineTimeout', label:'Device offline (s)', step:1 },
+    { key:'sensorStaleTimeout', label:'Sensor stale (s)', step:1 },
+    { key:'telemetryInterval', label:'Telemetry interval (s)', step:1 },
+    { key:'ruleCooldown', label:'Default rule cooldown (s)', step:1 }
+  ]}
+];
+
+function renderSettingsPage(){
+  const d = dev();
+  const grid = $('settingsGrid');
+
+  const deviceSection = `
+    <div class="settings-section" style="grid-column:1/-1">
+      <h3>🖥 Device Identity</h3>
+      <div class="fields">
+        <div class="field" style="grid-column:span 2; min-width:200px">
+          <label>Device name</label>
+          <input id="deviceNameInput" value="${escapeHtml(d.name)}" maxlength="48">
+        </div>
+        <div class="field">
+          <label>Device ID (read-only)</label>
+          <input value="${d.id}" disabled>
+        </div>
+        <div class="field">
+          <label>Status</label>
+          <input value="${d.online ? 'Online' : 'Offline · last seen ' + d.lastSeenStr}" disabled>
+        </div>
+      </div>
+      <div style="font-size:11.5px; color:var(--muted); margin-top:4px">
+        Changing the name updates the device everywhere — sidebar, context bar, rules header and dashboards.
+      </div>
+    </div>`;
+
+  grid.innerHTML = deviceSection + SETTINGS_SCHEMA.map(sec => `
+    <div class="settings-section">
+      <h3>${sec.title}</h3>
+      <div class="fields">
+        ${sec.fields.map(f => `
+          <div class="field">
+            <label>${escapeHtml(f.label)}</label>
+            <input type="number" step="${f.step || 1}"
+                   data-setting="${f.key}" value="${d.settings[f.key]}">
+          </div>`).join('')}
+      </div>
+    </div>
+  `).join('');
+
+  $('deviceNameInput').addEventListener('change', e => {
+    const v = e.target.value.trim();
+    if (!v){ e.target.value = d.name; return; }
+    d.name = v;
+    savePersist();
+    renderAll();
+    toast('Device renamed to "' + v + '"', 'ok');
+    pushEvent(d, 'Device renamed to "' + v + '"', 'info');
+  });
+
+  grid.querySelectorAll('[data-setting]').forEach(inp => {
+    inp.addEventListener('change', () => {
+      d.settings[inp.dataset.setting] = parseFloat(inp.value) || 0;
+    });
+  });
+}
+
+$('saveSettingsBtn').addEventListener('click', () => {
+  const d = dev();
+  savePersist();
+  renderAll();
+  toast('Settings saved for ' + d.name, 'ok');
+  pushEvent(d, 'Admin saved system settings', 'info');
+});
+
+$('resetSettingsBtn').addEventListener('click', () => {
+  const d = dev();
+  if (!confirm('Reset all settings for ' + d.name + ' to defaults?')) return;
+  d.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+  savePersist();
+  renderSettingsPage();
+  renderDashboard();
+  toast('Settings reset to defaults', 'info');
+});
+
+/* ============================================================
+   16. CHART
+   ============================================================ */
+const WINDOW = 60;
+function drawChart(){
+  const canvas = $('chart');
+  if (!canvas) return;
+  const d = dev();
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth || 600;
+  const h = canvas.clientHeight || 230;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const dark = htmlEl.dataset.theme === 'dark';
+  const gridC = dark ? 'rgba(255,255,255,.07)' : 'rgba(15,23,42,.08)';
+  const textC = dark ? '#8fa2c1' : '#5b6b85';
+
+  const pad = { l: 42, r: 44, t: 16, b: 26 };
+  const iw = w - pad.l - pad.r;
+  const ih = h - pad.t - pad.b;
+
+  ctx.strokeStyle = gridC;
+  ctx.lineWidth = 1;
+  ctx.font = '10px ui-sans-serif, system-ui, sans-serif';
+  ctx.fillStyle = textC;
+
+  for (let i = 0; i <= 4; i++){
+    const y = pad.t + ih * i / 4;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, y);
+    ctx.lineTo(pad.l + iw, y);
+    ctx.stroke();
+    ctx.textAlign = 'right';
+    ctx.fillText((50 - i * 12.5).toFixed(0) + '°', pad.l - 8, y + 3.5);
+    ctx.textAlign = 'left';
+    ctx.fillText((100 - i * 25).toFixed(0) + '%', pad.l + iw + 8, y + 3.5);
+  }
+
+  function drawSeries(data, min, max, color, fillTop){
+    if (!data || data.length < 2) return;
+    const pts = data.map((v, i) => [
+      pad.l + iw * i / (WINDOW - 1),
+      clamp(pad.t + ih * (1 - (v - min) / (max - min)), pad.t - 6, pad.t + ih + 6)
+    ]);
+    const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + ih);
+    grad.addColorStop(0, fillTop);
+    grad.addColorStop(1, 'transparent');
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pad.t + ih);
+    pts.forEach(p => ctx.lineTo(p[0], p[1]));
+    ctx.lineTo(pts[pts.length - 1][0], pad.t + ih);
+    ctx.closePath();
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 8;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    const last = pts[pts.length - 1];
+    ctx.beginPath();
+    ctx.arc(last[0], last[1], 4, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(last[0], last[1], 8, 0, Math.PI * 2);
+    ctx.fillStyle = color + '38';
+    ctx.fill();
+  }
+
+  drawSeries(d.humHist, 0, 100, '#38bdf8', 'rgba(56,189,248,.22)');
+  drawSeries(d.tempHist, 0, 50, '#f97316', 'rgba(249,115,22,.22)');
+}
+
+/* ============================================================
+   17. RENDER ALL
+   ============================================================ */
+function renderAll(){
+  renderDeviceList();
+  renderContextBar();
+
+  // Keep the offline button in sync with the current device — fixes stale label
+  $('offlineBtn').textContent = dev().online ? 'Simulate Offline' : 'Restore Device';
+
+  renderDashboard();
+  if (G.currentTab === 'relays') renderRelaysPage();
+  if (G.currentTab === 'rules') renderRulesPage();
+  if (G.currentTab === 'settings') renderSettingsPage();
+}
+
+/* ============================================================
+   18. TELEMETRY SIMULATION (all devices)
+   ============================================================ */
+setInterval(() => {
+  G.devices.forEach(d => {
+    if (!d.online) return;
+    const s = d.settings;
+    d.lastSeenStr = clock();
+
+    d.temp = clamp(d.temp + rnd(-0.28, 0.30) + (26.5 - d.temp) * 0.02, 15, 48);
+    d.hum  = clamp(d.hum  + rnd(-0.9, 0.9)   + (56 - d.hum) * 0.02, 20, 95);
+
+    d.bats[0].v   = clamp(d.bats[0].v + rnd(-0.05, 0.05), 44, 56);
+    d.bats[0].soc = clamp(d.bats[0].soc + rnd(-0.25, 0.22), 0, 100);
+    d.bats[1].v   = clamp(d.bats[1].v + rnd(-0.03, 0.03), 10.5, 14.4);
+    d.bats[1].soc = clamp(d.bats[1].soc + rnd(-0.3, 0.25), 0, 100);
+
+    d.solar = clamp(d.solar + rnd(-0.35, 0.35), 0, 26);
+    d.acPwr.forEach(p => {
+      if (p.on) p.v = Math.round(clamp(p.v + rnd(-1.6, 1.6), 215, 245));
+    });
+
+    d.tempHist.push(d.temp); if (d.tempHist.length > WINDOW) d.tempHist.shift();
+    d.humHist.push(d.hum);   if (d.humHist.length  > WINDOW) d.humHist.shift();
+
+    if (d.temp >= s.tempCrit) pushAlert(d, 'crit', 'High Temperature',
+      'Server room at ' + fmt(d.temp) + ' °C (critical ' + s.tempCrit + ' °C).', 'hightemp');
+    if (d.hum >= s.humWarn) pushAlert(d, 'warn', 'High Humidity',
+      'Humidity at ' + Math.round(d.hum) + ' % (limit ' + s.humWarn + ' %).', 'highhum');
+    if (d.bats[1].soc < s.bat2SocWarn) pushAlert(d, 'warn', 'Battery 2 SOC Low',
+      'Battery bank 2 at ' + Math.round(d.bats[1].soc) + '%.', 'bat2low');
+    if (d.bats[0].soc < s.bat1SocWarn) pushAlert(d, 'warn', 'Battery 1 SOC Low',
+      'Battery bank 1 at ' + Math.round(d.bats[0].soc) + '%.', 'bat1low');
+
+    evaluateRulesForDevice(d);
+  });
+
+  renderDashboard();
+  if (G.currentTab === 'relays') updateRelayLiveStates();
+}, 2000);
+
+/* ============================================================
+   19. OFFLINE SIMULATION (current device only) — instant
+   ============================================================ */
+$('offlineBtn').addEventListener('click', () => {
+  const d = dev();
+  d.online = !d.online;
+
+  if (!d.online){
+    d.lastSeenStr = clock();
+    pushAlert(d, 'warn', 'Device Offline',
+              'No telemetry received for 60 seconds. Values marked stale.', 'devoff');
+    pushEvent(d, 'Device ' + d.id + ' went OFFLINE — Last Will received', 'crit');
+    toast(d.name + ' offline — stale values, automation paused', 'err');
+  } else {
+    d.alerts.forEach(a => { if (a.key === 'devoff') a.ack = true; });
+    renderAlerts();
+    pushEvent(d, 'Device ' + d.id + ' back ONLINE — telemetry resumed', 'info');
+    toast(d.name + ' online — telemetry resumed', 'ok');
+  }
+
+  renderAll();
+});
+
+/* ============================================================
+   20. INIT
+   ============================================================ */
+loadPersist();
+applyTheme(G.theme);
+updateTopbarHeight();
+renderAll();
+switchTab('dashboard');
+
+window.addEventListener('resize', () => {
+  updateTopbarHeight();
+  drawChart();
+});
+window.addEventListener('load', updateTopbarHeight);
+</script>
+</body>
+</html>
